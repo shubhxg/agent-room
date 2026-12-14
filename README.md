@@ -245,7 +245,7 @@ Then start a **new** Claude Code session.
 
 1. Open `chrome://extensions` (works in Chrome, Arc, Brave and Edge).
 2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick the `extension` folder inside `~/AgentRoom`.
+3. Click **Load unpacked** and pick the `browser-extension` folder inside `~/AgentRoom` (Mac app) or the `extension` folder (Node version).
 4. Refresh any open chatgpt.com or claude.ai tabs.
 
 After updating Agent Room, click the reload arrow on "Agent Room bridge" in `chrome://extensions`.

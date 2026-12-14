@@ -202,13 +202,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     // MARK: - Browser extension
 
     private var extensionFolder: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("AgentRoom/extension")
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("AgentRoom/browser-extension")
     }
 
-    /// Keeps a copy of the bundled extension in ~/AgentRoom/extension, where Chrome loads it from.
+    /// Keeps a copy of the bundled extension in ~/AgentRoom/browser-extension, where Chrome loads it from.
+    /// Only replaces it when the bundled version is newer, so a loaded extension is never pulled out from under Chrome.
     private func refreshExtensionCopy() {
         guard let src = Bundle.main.url(forResource: "extension", withExtension: nil) else { return }
         let fm = FileManager.default
+        func version(_ dir: URL) -> [Int]? {
+            guard let d = try? Data(contentsOf: dir.appendingPathComponent("manifest.json")),
+                  let m = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                  let v = m["version"] as? String else { return nil }
+            return v.split(separator: ".").map { Int($0) ?? 0 }
+        }
+        if let have = version(extensionFolder), let bundled = version(src), !bundled.lexicographicallyPrecedes(have), bundled != have {
+            // bundled is newer: fall through and replace
+        } else if version(extensionFolder) != nil {
+            return
+        }
         try? fm.createDirectory(at: extensionFolder.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? fm.removeItem(at: extensionFolder)
         try? fm.copyItem(at: src, to: extensionFolder)
@@ -224,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
         1. In Chrome, open chrome://extensions
         2. Turn on Developer mode (top right)
-        3. Click Load unpacked and choose the "extension" folder shown in Finder
+        3. Click Load unpacked and choose the "browser-extension" folder shown in Finder
         4. Refresh any open ChatGPT or Claude tabs
 
         Already added it before? Just click the reload arrow on "Agent Room bridge".
