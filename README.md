@@ -55,11 +55,24 @@ Everything runs locally on your Mac. No accounts, no cloud, no dependencies beyo
 
 ## Quick start
 
+### Mac app (recommended)
+
+1. Open **Agent Room.dmg** and drag **Agent Room** into Applications.
+2. Open it. The first time, macOS may say it can't verify the developer: go to **System Settings → Privacy & Security** and click **Open Anyway**.
+3. That's it. The room opens in its own window, a menu bar icon shows how many agents are working, Claude Code tracking is set up automatically, and the app starts at login.
+4. Optional: for ChatGPT and Claude in Chrome, choose **Set Up Browser Extension…** from the menu bar icon.
+
+The app is native Swift (no Node.js, ~0.5 MB, Apple silicon and Intel, macOS 13+). It contains the same server, desktop app watcher and room as the Node version. Build it yourself with `cd mac && ./build.sh` (needs Xcode Command Line Tools); the app and `Agent Room.dmg` land in `mac/build/`. Logs: `~/Library/Logs/Agent Room.log`.
+
+### Node version (any OS, for developers)
+
 1. Install **Node.js 18 or newer** (the LTS version from [nodejs.org](https://nodejs.org)).
 2. Download or clone this repository.
-3. Double-click **`Install Agent Room.command`**.
+3. On macOS, double-click **`Install Agent Room.command`**; elsewhere run `node server.js` and `node install-hooks.js`.
 4. The room opens at **http://127.0.0.1:4777**.
 5. For ChatGPT and Claude in the browser, load the extension (see [Browser extension setup](#3-browser-extension-chatgpt-and-claude-websites)).
+
+Use one or the other, not both: they share port 4777. The Mac app automatically retires the Node login item if it finds one.
 
 Press **Send test agent** in the room. If a character walks in, reads, edits, runs a command and leaves, everything is working.
 
@@ -336,7 +349,12 @@ agent-room/
 │   ├── manifest.json
 │   ├── content.js                 # Detects streaming replies
 │   └── background.js              # Forwards signals to the local server
-├── Install Agent Room.command     # macOS one-click installer (login item + hooks)
+├── mac/                           # Native macOS app (Swift): build.sh → Agent Room.app + .dmg
+│   ├── Sources/main.swift         # Window (WKWebView), menu bar item, first-run setup
+│   ├── Sources/Server.swift       # HTTP + SSE server (Network.framework), event normalization
+│   ├── Sources/AppWatcher.swift   # Desktop app watcher
+│   └── Sources/Hooks.swift        # Claude Code hook installer
+├── Install Agent Room.command     # macOS one-click installer for the Node version
 ├── Uninstall Agent Room.command   # macOS uninstaller
 └── package.json                   # npm start / npm run hooks / npm run unhooks
 ```
