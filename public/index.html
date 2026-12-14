@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent room</title>
+<meta name="claude:search" content="A cozy pixel-art office where AI agents appear as little characters that walk to their desks and work live: reading files, typing code, running commands, and relaxing in the lounge when idle. A side panel lists each agent with its current status and an activity log. It resembles a top-down virtual office game with a demo mode of simulated agents.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1830;--panel:#252140;--line:#38325c;--ink:#f3eee6;--mute:#b3abd0;--acc:#ff8a5c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px max(16px,2vw)}
+h1{font:700 32px/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0;letter-spacing:.5px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#888;flex:none}
+.live .dot{background:#5ee08a;box-shadow:0 0 0 3px #5ee08a33}
+.demo .dot{background:#ffc857}
+.off .dot{background:#ff6b6b}
+.sp{flex:1}
+button{font:600 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#1b1830;border-color:var(--acc)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:0 max(16px,2vw) 16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:14px;overflow:hidden;border:4px solid #0f0d1e;box-shadow:0 10px 0 #0f0d1e,0 20px 40px #0006;background:#0f0d1e}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:opacity .3s}
+.tag b{display:flex;align-items:center;gap:6px;background:#15132acc;color:#fff;font:600 12px/1 Inter,sans-serif;padding:5px 8px;border-radius:8px;white-space:nowrap}
+.tag i{font:500 11px/1 Inter,sans-serif;font-style:normal;background:#fffffff0;color:#221d3a;padding:3px 6px;border-radius:6px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.tag .dot{width:7px;height:7px}
+@media(max-width:560px){.tag i{display:none}.tag b{font-size:10px;padding:3px 5px}}
+.empty{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:#15132ae6;padding:14px 18px;border-radius:12px;text-align:center;max-width:80%;font-size:14px}
+.empty[hidden]{display:none}
+aside{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font:700 18px/1.1 "Pixelify Sans",sans-serif;margin:0 0 10px}
+.ag{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ag:first-of-type{border-top:0}
+.av{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:700 11px Inter,sans-serif;color:#1b1830}
+.ag .n{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag .s{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag .t{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:13px}
+#log li{padding:4px 0;color:var(--mute);border-top:1px solid #ffffff0d}
+#log li span{color:var(--ink)}
+.muted{color:var(--mute);font-size:13px;margin:0}
+footer{padding:0 max(16px,2vw) 20px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent room</h1>
+  <span id="mode" class="pill off"><span class="dot"></span><span id="modeTxt">Connecting</span></span>
+  <span class="sp"></span>
+  <button id="testBtn" type="button" hidden>Send test agent</button>
+  <button id="demoBtn" type="button">Demo agents</button>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="c" width="512" height="320" aria-label="Pixel office with agent characters"></canvas>
+    <div id="tags"></div>
+    <div id="empty" class="empty" hidden>The room is quiet. Start a Claude Code session, or send a prompt in ChatGPT or Claude in your browser, and an agent will walk in.</div>
+  </div>
+  <aside>
+    <section class="card"><h2>In the room</h2><div id="list"><p class="muted">Nobody here yet.</p></div></section>
+    <section class="card" id="diag" hidden><h2>Connections</h2><div id="diagBody"></div></section>
+    <section class="card"><h2>Activity</h2><ul id="log"></ul></section>
+  </aside>
+</main>
+<footer id="foot">Characters walk to a desk when their agent starts working, and head to the lounge when it's done.</footer>
+<script>
+{
+const T=16,W=32,H=20,CW=W*T,CH=H*T;
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const bg=document.createElement('canvas');bg.width=CW;bg.height=CH;const b=bg.getContext('2d');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const R=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
+
+/* ---------- map ---------- */
+const solid=[...Array(H)].map((_,y)=>[...Array(W)].map((_,x)=>x===0||x===W-1||y<3||y===H-1));
+const block=(x,y,w=1,h=1)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)solid[j][i]=true};
+const DOOR={x:15,y:18};solid[19][15]=solid[19][16]=false;
+const desks=[];
+for(const y of [5,9])for(const x of [3,7,11,15]){desks.push({x,y,seat:{x:(x+1)*T,y:(y+1)*T+11},goal:{x,y:y+1},owner:null,deco:hash(x*31+y)%4});block(x,y,2,1)}
+const sofa={x:24,y:5,w:4};block(24,5,4,1);
+block(25,7,2,1);// coffee table
+block(18,3,2,1);// bookshelf
+block(21,3,1,1);// water cooler
+block(1,12,2,3);// server rack
+block(6,15,2,2);// huddle table
+block(24,18,6,1);// kitchen counter
+block(19,12,2,1);// arcade
+for(const p of [[1,3],[30,3],[30,11],[1,17],[13,17],[20,17]])block(p[0],p[1]);
+const spots=[
+ ...[24,25,26,27].map(x=>({x:x*T+8,y:5*T+12,goal:{x,y:6},face:'down',sit:1,label:'Relaxing on the sofa'})),
+ {x:23*T+8,y:9*T+12,goal:{x:23,y:9},face:'down',sit:1,label:'Chilling on a beanbag'},
+ {x:28*T+8,y:9*T+12,goal:{x:28,y:9},face:'down',sit:1,label:'Chilling on a beanbag'},
+ {x:26*T+8,y:17*T+12,goal:{x:26,y:17},face:'down',label:'Grabbing a coffee'},
+ {x:28*T+8,y:17*T+12,goal:{x:28,y:17},face:'down',label:'Making tea'},
+ {x:21*T+8,y:4*T+12,goal:{x:21,y:4},face:'up',label:'At the water cooler'},
+ {x:18*T+16,y:4*T+12,goal:{x:18,y:4},face:'up',label:'Browsing the bookshelf'},
+ {x:5*T+16,y:4*T+12,goal:{x:5,y:4},face:'up',label:'Looking out the window'},
+ {x:5*T+8,y:16*T+8,goal:{x:5,y:16},face:'right',sit:1,label:'Chatting at the huddle'},
+ {x:8*T+8,y:16*T+8,goal:{x:8,y:16},face:'left',sit:1,label:'Chatting at the huddle'},
+ {x:6*T+16,y:14*T+10,goal:{x:6,y:14},face:'down',label:'Chatting at the huddle'},
+ {x:19*T+16,y:13*T+12,goal:{x:19,y:13},face:'up',label:'Playing an arcade game'},
+];
+spots.forEach(s=>s.who=null);
+
+function path(sx,sy,gx,gy){
+  sx=Math.max(1,Math.min(W-2,sx));sy=Math.max(1,Math.min(H-1,sy));
+  const key=(x,y)=>y*W+x,prev=new Map([[key(sx,sy),-1]]),q=[[sx,sy]];
+  while(q.length){const [x,y]=q.shift();if(x===gx&&y===gy){const out=[];let k=key(x,y);while(k!==-1){out.unshift({x:(k%W)*T+8,y:((k/W)|0)*T+10});k=prev.get(k)}return out}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=key(nx,ny);if(prev.has(k))continue;if(solid[ny][nx]&&!(nx===gx&&ny===gy))continue;prev.set(k,key(x,y));q.push([nx,ny])}}
+  return [];
+}
+
+/* ---------- static room art ---------- */
+function plank(){
+  for(let y=3;y<H;y++)for(let x=0;x<W;x++){
+    const base=(y%2)?'#d9a96f':'#d3a168';R(b,x*T,y*T,T,T,base);R(b,x*T,y*T+T-1,T,1,'#b98650');
+    if((x+(y%2)*2)%4===0)R(b,x*T,y*T,1,T-1,'#c08d57');
+    if(hash(x*7+y*13)%9===0)R(b,x*T+4,y*T+6,5,1,'#c99a62');
+  }
+}
+function rug(x,y,w,h,c1,c2,c3){
+  R(b,x*T,y*T,w*T,h*T,c3);R(b,x*T+2,y*T+2,w*T-4,h*T-4,c1);
+  for(let j=0;j<h*2;j++)for(let i=0;i<w*2;i++)if((i+j)%2===0)R(b,x*T+4+i*8,y*T+4+j*8,4,4,c2);
+  R(b,x*T+2,y*T+2,w*T-4,2,c2);
+}
+function wall(){
+  R(b,0,0,CW,3*T,'#4b4a7a');R(b,0,0,CW,6,'#2a2847');
+  for(let x=0;x<CW;x+=8)R(b,x,6,1,3*T-10,'#55548a');
+  R(b,0,3*T-5,CW,5,'#2a2847');R(b,0,3*T-6,CW,1,'#6a69a3');
+  R(b,0,0,T*0.6,CH,'#2a2847');R(b,CW-T*0.6,0,T*0.6,CH,'#2a2847');
+  R(b,0,CH-T*0.6,15*T,T*0.6,'#2a2847');R(b,17*T,CH-T*0.6,15*T,T*0.6,'#2a2847');
+  R(b,15*T,CH-T*0.6,2*T,T*0.6,'#8a6a4a');R(b,15*T+3,CH-T*0.6+2,2*T-6,4,'#a7835c');
+}
+const windows=[[2,1],[12.5,1],[23,1],[27,1]];
+function frame(x,y,w,h){R(b,x,y,w,h,'#2a2847');R(b,x+2,y+2,w-4,h-4,'#e8e1d0');}
+function furniture(){
+  // whiteboard
+  frame(7*T,0.8*T,4*T,1.7*T);R(b,7*T+4,0.8*T+4,4*T-8,1.7*T-8,'#fbf8f0');
+  [['#ff8a5c',10,20],['#4c7cf0',12,30],['#2f9e8f',16,14]].forEach(([c,yy,w],i)=>{R(b,7*T+8,0.8*T+yy-2,w,2,c);R(b,7*T+8+w+4,0.8*T+yy-2,10-i*2,2,'#999')});
+  R(b,9.4*T,0.8*T+6,14,12,'#ffe08a');R(b,9.4*T+2,0.8*T+9,9,1,'#c9a74a');
+  R(b,7*T+6,0.8*T+1.7*T-4,4*T-12,2,'#9c97b8');
+  // poster
+  frame(17.5*T,0.9*T,1.6*T,1.5*T);R(b,17.5*T+4,0.9*T+4,1.6*T-8,1.5*T-8,'#ff8a5c');R(b,17.5*T+8,0.9*T+10,10,10,'#ffd6a0');R(b,17.5*T+4,1.9*T,1.6*T-8,6,'#4b4a7a');
+  // bookshelf
+  R(b,18*T,1.3*T,2*T,2.7*T,'#6b4a33');R(b,18*T+2,1.3*T+2,2*T-4,2.7*T-4,'#523625');
+  for(let s=0;s<3;s++){const yy=1.3*T+4+s*13;R(b,18*T+2,yy+10,2*T-4,2,'#6b4a33');let x=18*T+4;let k=s;while(x<20*T-6){const w=3+hash(x+k)%3;R(b,x,yy+(hash(x*3)%3),w,10-(hash(x*3)%3),['#ff8a5c','#4c7cf0','#ffd166','#2f9e8f','#e86f9b','#f3eee6'][hash(x+s*9)%6]);x+=w+1}}
+  // water cooler
+  R(b,21*T+3,3*T-4,10,18,'#d7dbe8');R(b,21*T+4,2*T+2,8,10,'#7fc8f8');R(b,21*T+5,2*T+3,2,6,'#c7ecff');R(b,21*T+6,3*T+4,4,2,'#4b4a7a');
+  // server rack
+  R(b,1*T,11*T,2*T,4*T,'#23213b');R(b,1*T+2,11*T+2,2*T-4,4*T-4,'#33304f');
+  for(let i=0;i<6;i++)R(b,1*T+4,11*T+6+i*9,2*T-8,6,'#1a1830');
+  R(b,1*T,15*T-2,2*T,3,'#14122a');
+  // huddle table + chairs
+  rug(3,13,8,5,'#c96f57','#d98a6e','#8f4a3a');
+  b.fillStyle='#14122a44';b.beginPath();b.ellipse(7*T,16*T+10,22,7,0,0,7);b.fill();
+  b.fillStyle='#e8d9bd';b.beginPath();b.ellipse(7*T,15.8*T,20,13,0,0,7);b.fill();
+  b.fillStyle='#f6ead2';b.beginPath();b.ellipse(7*T,15.6*T,17,10,0,0,7);b.fill();
+  R(b,7*T-6,15.4*T,8,6,'#4c7cf0');R(b,7*T+4,15.5*T,6,5,'#fff');
+  for(const [x,y] of [[5,16],[8,16]]){R(b,x*T+2,y*T-2,12,12,'#4c7cf0');R(b,x*T+3,y*T-1,10,6,'#6d95f5')}
+  // lounge
+  rug(22,4,9,7,'#6d5fa3','#7d6fb5','#4f437f');
+  R(b,24*T-2,4*T+2,4*T+4,8,'#e07a52');R(b,24*T-4,4*T+6,4*T+8,T+4,'#ef8c63');R(b,24*T-4,6*T+2,4*T+8,3,'#b8583a');
+  for(let i=0;i<4;i++)R(b,24*T+i*T+1,5*T,T-2,7,'#f6a07d');
+  R(b,24*T-6,4*T+8,5,14,'#c4643f');R(b,28*T+1,4*T+8,5,14,'#c4643f');
+  R(b,25*T,7*T,2*T,10,'#8a5a3b');R(b,25*T,7*T,2*T,7,'#b07a50');R(b,25*T+6,7*T+1,6,4,'#fff');R(b,25*T+20,7*T+2,4,3,'#ff8a5c');
+  for(const x of [23,28]){b.fillStyle='#14122a44';b.beginPath();b.ellipse(x*T+8,9*T+14,8,3,0,0,7);b.fill();b.fillStyle=x===23?'#4cb6e8':'#e86f9b';b.beginPath();b.ellipse(x*T+8,9*T+9,8,6,0,0,7);b.fill();b.fillStyle='#ffffff55';b.beginPath();b.ellipse(x*T+5,9*T+6,3,2,0,0,7);b.fill()}
+  // kitchen counter
+  R(b,24*T,18*T-6,6*T,T+6,'#e9e4f2');R(b,24*T,18*T-6,6*T,4,'#ffffff');R(b,24*T,18*T+8,6*T,2,'#b9b2cc');
+  R(b,25.6*T,17*T+2,10,10,'#2a2847');R(b,25.6*T+2,17*T+4,6,4,'#ff8a5c');// coffee machine
+  R(b,27.5*T,18*T-4,14,6,'#b9c3d6');R(b,27.5*T+5,17*T+4,3,6,'#8c96aa');// sink
+  R(b,29*T,17*T,8,10,'#ffd166');// cookie jar
+  // plants
+  for(const [x,y] of [[1,3],[30,3],[30,11],[1,17],[13,17],[20,17]])plant(x*T+8,y*T+14,hash(x*y)%2);
+  // desks + chairs
+  desks.forEach(d=>{
+    const x=d.x*T,y=d.y*T;
+    b.fillStyle='#14122a33';b.fillRect(x+2,y+12,2*T-2,5);
+    R(b,x,y-2,2*T,10,'#efe9dd');R(b,x,y-2,2*T,2,'#fffaf0');R(b,x,y+8,2*T,4,'#bfae94');R(b,x+1,y+12,2,4,'#8f806b');R(b,x+2*T-3,y+12,2,4,'#8f806b');
+    R(b,x+11,y+3,10,3,'#4b4a7a');R(b,x+12,y+4,8,1,'#6a69a3');// keyboard
+    R(b,x+23,y+4,3,2,'#d7d2c6');// mouse
+    if(d.deco===0){R(b,x+2,y-1,4,5,'#ff8a5c');R(b,x+3,y,2,1,'#fff')}// mug
+    if(d.deco===1)plant(x+5,y+2,2);
+    if(d.deco===2){R(b,x+1,y-1,7,5,'#fff');R(b,x+2,y,7,5,'#f3eee6')}// papers
+    if(d.deco===3){R(b,x+27,y-4,2,7,'#2a2847');R(b,x+25,y-6,6,3,'#ffd166')}// lamp
+    // chair seat
+    R(b,x+10,y+T+4,12,8,'#2f2c4d');R(b,x+11,y+T+5,10,4,'#3d3a63');R(b,x+15,y+T+12,2,3,'#1a1830');
+  });
+  // arcade cabinet
+  b.fillStyle='#14122a44';b.fillRect(19*T,12*T+12,2*T,4);
+  R(b,19*T+2,10*T+6,2*T-4,2*T+8,'#6b4fa0');R(b,19*T+4,10*T+8,2*T-8,6,'#ffd166');R(b,19*T+5,11*T,2*T-10,11,'#1a1830');
+  R(b,19*T+6,11*T+2,4,3,'#ff8a5c');R(b,19*T+14,11*T+5,6,2,'#4cb6e8');R(b,19*T+18,11*T+1,3,3,'#5ee08a');
+  R(b,19*T+3,11*T+12,2*T-6,5,'#4f3a7d');R(b,19*T+8,11*T+13,2,2,'#ff6b6b');R(b,19*T+20,11*T+13,2,2,'#4cb6e8');R(b,19*T+16,11*T+13,2,2,'#ffd166');
+  // door mat
+  R(b,15*T+2,18*T+4,2*T-4,10,'#8f4a3a');R(b,15*T+4,18*T+6,2*T-8,6,'#a95a47');
+}
+function plant(x,y,v){
+  R(b,x-4,y-6,8,7,v===1?'#e8e1d0':'#c4643f');R(b,x-5,y-7,10,2,v===1?'#fff':'#d97757');
+  const g=['#3f9b5a','#4fb26a','#2f7d48'];
+  if(v===2){R(b,x-3,y-12,2,6,g[0]);R(b,x,y-14,2,8,g[1]);R(b,x+2,y-11,2,5,g[2]);return}
+  b.fillStyle=g[2];b.beginPath();b.ellipse(x,y-13,8,8,0,0,7);b.fill();
+  b.fillStyle=g[0];b.beginPath();b.ellipse(x-2,y-15,6,6,0,0,7);b.fill();
+  b.fillStyle=g[1];b.beginPath();b.ellipse(x+2,y-17,4,4,0,0,7);b.fill();
+}
+plank();wall();furniture();
+
+/* ---------- dynamic art ---------- */
+function sky(){
+  const h=new Date().getHours()+new Date().getMinutes()/60;
+  const day=h>=7&&h<18,dusk=(h>=18&&h<20)||(h>=5.5&&h<7);
+  return day?['#8fd3ff','#cdeeff']:dusk?['#ff9e7a','#ffd29a']:['#1c2150','#3a3f80'];
+}
+function drawWindows(t){
+  const [s1,s2]=sky();
+  for(const [wx,wy] of windows){
+    const x=wx*T,y=wy*T-4,w=3*T,h=1.9*T;
+    R(cx,x-2,y-2,w+4,h+4,'#2a2847');
+    const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,s1);g.addColorStop(1,s2);cx.fillStyle=g;cx.fillRect(x,y,w,h);
+    if(s1==='#1c2150'){for(let i=0;i<5;i++)R(cx,x+((hash(wx*9+i)%w)),y+(hash(i*7+wx)%(h-8)),1,1,'#fff')}
+    else{const cxp=x+((t/400+wx*20)%(w+20))-10;cx.fillStyle='#ffffffcc';cx.beginPath();cx.ellipse(cxp,y+10,8,3,0,0,7);cx.fill()}
+    R(cx,x+w/2-1,y,2,h,'#2a2847');R(cx,x,y+h/2,w,2,'#2a2847');R(cx,x-3,y+h+1,w+6,3,'#6a69a3');
+  }
+}
+function drawClock(){
+  const x=15.5*T,y=1.4*T,d=new Date();
+  cx.fillStyle='#2a2847';cx.beginPath();cx.arc(x,y,9,0,7);cx.fill();cx.fillStyle='#fffaf0';cx.beginPath();cx.arc(x,y,7,0,7);cx.fill();
+  const hand=(a,l,c)=>{cx.strokeStyle=c;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);cx.stroke()};
+  hand((d.getHours()%12+d.getMinutes()/60)/12*Math.PI*2,4,'#2a2847');hand(d.getMinutes()/60*Math.PI*2,6,'#ff8a5c');
+}
+function drawRack(t){for(let i=0;i<6;i++)for(let k=0;k<3;k++){const on=(hash(i*5+k+((t/300)|0))%3)!==0;R(cx,1*T+6+k*6,11*T+8+i*9,2,2,on?(k===2?'#ff8a5c':'#5ee08a'):'#1a1830')}}
+const STC={writing:'#ff8a5c',thinking:'#b48cff',reading:'#4cb6e8',editing:'#ff8a5c',running:'#5ee08a',searching:'#4cb6e8',delegating:'#ffd166',planning:'#ffd166',waiting:'#ff6b6b',done:'#5ee08a',idle:'#9c97b8',working:'#ff8a5c'};
+function drawMonitor(d,t){
+  const x=d.x*T+9,y=d.y*T-14,a=d.owner,st=a&&a.atDesk?a.state:null;
+  R(cx,x+6,y+13,4,4,'#2a2847');R(cx,x+3,y+16,10,2,'#2a2847');
+  R(cx,x,y,15,13,'#2a2847');
+  const sx=x+1,sy=y+1,sw=13,sh=10;
+  if(!st||st==='idle'){R(cx,sx,sy,sw,sh,'#3a3760');R(cx,sx+1,sy+1,3,1,'#4b4a7a');return}
+  R(cx,sx,sy,sw,sh,st==='running'?'#0e1a14':'#1e2140');
+  const f=(t/180)|0;
+  if(st==='editing'||st==='working'||st==='writing'){for(let i=0;i<4;i++){const w=2+((hash(i+((f/3)|0))%9));R(cx,sx+1+(i%2)*2,sy+1+i*2+1,Math.min(w,(i===3?(f%10):w)),1,['#ff8a5c','#ffd166','#4cb6e8','#b48cff'][i])}}
+  else if(st==='reading'||st==='searching'){for(let i=0;i<5;i++){const o=(i+f)%7;R(cx,sx+1,sy+1+i*2,2+hash(o)%9,1,'#cdd6ff')}R(cx,sx+sw-2,sy+1+(f%8),1,2,'#4cb6e8')}
+  else if(st==='running'){for(let i=0;i<4;i++)R(cx,sx+1,sy+1+i*2+1,1+hash(i+((f/2)|0))%10,1,'#5ee08a');if(f%2)R(cx,sx+1,sy+9,2,1,'#fff')}
+  else if(st==='waiting'){R(cx,sx,sy,sw,sh,f%4<2?'#ff6b6b':'#a84444');R(cx,sx+6,sy+2,1,4,'#fff');R(cx,sx+6,sy+7,1,1,'#fff')}
+  else if(st==='done'){R(cx,sx,sy,sw,sh,'#1f4a34');R(cx,sx+3,sy+5,2,1,'#5ee08a');R(cx,sx+5,sy+6,1,1,'#5ee08a');R(cx,sx+6,sy+3,1,3,'#5ee08a');R(cx,sx+7,sy+2,2,1,'#5ee08a')}
+  else{for(let i=0;i<3;i++)R(cx,sx+3+i*3,sy+5,2,(f+i)%3===0?2:1,'#b48cff')}
+  cx.fillStyle=STC[st]+'22';cx.fillRect(x-4,y+14,23,10);
+}
+
+/* ---------- characters ---------- */
+const SKIN=['#f2c9a0','#e0ac7e','#c68a5c','#8d5a3b','#f5d7b8'];
+const HAIR=['#2a1d17','#5a3a22','#d9a65a','#b0402f','#1d1d2e','#e8e1d0','#6b4fa0'];
+const LOOK={
+  'claude-code':{ini:'CC',shirt:'#d97757',shirt2:'#b85d40',pants:'#3d3a63',label:'Claude Code',badge:'#fff3e8',phones:1},
+  'claude-web':{ini:'C',shirt:'#f0b27a',shirt2:'#cf8e55',pants:'#4b4a7a',label:'Claude',badge:'#d97757'},
+  'chatgpt':{ini:'G',shirt:'#2f9e8f',shirt2:'#237a6e',pants:'#2a2847',label:'ChatGPT',badge:'#e8fff9'},
+  'claude-desktop':{ini:'CA',shirt:'#c15f3c',shirt2:'#9c4a2e',pants:'#f0e6d6',label:'Claude app',badge:'#ffd166',cap:'#f0e6d6',capBand:'#c15f3c'},
+  'chatgpt-desktop':{ini:'GA',av:'#2f9e8f',shirt:'#1f2a37',shirt2:'#121a24',pants:'#2f9e8f',label:'ChatGPT app',badge:'#2f9e8f',cap:'#2f9e8f',capBand:'#e8fff9'},
+  'other':{ini:'A',shirt:'#7d6fb5',shirt2:'#5f528f',pants:'#2a2847',label:'Agent',badge:'#fff'}
+};
+function drawChar(a,t){
+  const L=LOOK[a.source]||LOOK.other,h=hash(a.id),skin=SKIN[h%5],hair=HAIR[(h>>3)%7],style=(h>>6)%3;
+  let x=Math.round(a.x),y=Math.round(a.y);
+  const moving=a.path.length>0,step=moving?((t/140|0)%2):0,dir=a.dir;
+  cx.fillStyle='#14122a55';cx.beginPath();cx.ellipse(x,y,6,2.5,0,0,7);cx.fill();
+  const sit=!moving&&a.sit,bob=!moving&&!sit&&a.state==='done'?-((t/200|0)%2):0;
+  y+=bob;
+  if(!sit){ // legs
+    const l1=dir==='left'||dir==='right'?(step?2:-1):0,l2=dir==='left'||dir==='right'?(step?-1:2):0;
+    R(cx,x-3+l1*0,y-6+(step&&dir!=='left'&&dir!=='right'?-1:0),2,6,L.pants);R(cx,x+1,y-6+(!step&&moving&&dir!=='left'&&dir!=='right'?-1:0),2,6,L.pants);
+    R(cx,x-3+(dir==='right'?l1:dir==='left'?-l1:0),y-1,3,1,'#1a1830');R(cx,x+1+(dir==='right'?l2:dir==='left'?-l2:0),y-1,3,1,'#1a1830');
+  } else if(dir!=='up'){R(cx,x-3,y-5,6,3,L.pants);R(cx,x-3,y-2,2,2,L.pants);R(cx,x+1,y-2,2,2,L.pants)}
+  const by=sit?y-4:y-6;
+  // torso
+  R(cx,x-4,by-7,8,7,L.shirt);R(cx,x-4,by-1,8,1,L.shirt2);
+  if(dir==='down')R(cx,x+1,by-6,2,2,L.badge);
+  // arms
+  const typing=sit&&dir==='up'&&a.atDesk&&['editing','running','working','writing'].includes(a.state);
+  const armA=typing?((t/90|0)%2):0,armB=typing?1-armA:0,swing=moving?(step?1:-1):0;
+  if(dir==='left'||dir==='right'){R(cx,x-1,by-6+swing,2,5,L.shirt2);R(cx,x-1,by-1+swing,2,1,skin)}
+  else{R(cx,x-5,by-6-armA+(moving?swing:0),1,5,L.shirt2);R(cx,x+4,by-6-armB-(moving?swing:0),1,5,L.shirt2);R(cx,x-5,by-1-armA+(moving?swing:0),1,1,skin);R(cx,x+4,by-1-armB-(moving?swing:0),1,1,skin)}
+  if(a.state==='waiting'&&a.atDesk&&((t/300|0)%2)){R(cx,x+4,by-12,1,7,L.shirt2);R(cx,x+4,by-13,1,1,skin)}
+  // head
+  const hy=by-14;
+  R(cx,x-3,hy,6,7,skin);
+  if(dir==='up'){R(cx,x-4,hy-1,8,7,hair)}
+  else{
+    R(cx,x-4,hy-1,8,3,hair);
+    if(style===0){R(cx,x-4,hy+2,1,3,hair);R(cx,x+3,hy+2,1,3,hair)}
+    if(style===1){R(cx,x-4,hy+2,1,6,hair);R(cx,x+3,hy+2,1,6,hair);R(cx,x-2,hy-2,4,1,hair)}
+    if(style===2){R(cx,x-3,hy-3,6,2,hair)}
+    const blink=(hash(a.id+((t/2500)|0))%7===0)&&((t%2500)<150);
+    if(dir==='down'){if(!blink){R(cx,x-2,hy+3,1,2,'#1a1830');R(cx,x+1,hy+3,1,2,'#1a1830')}R(cx,x-3,hy+5,1,1,'#ff9e9e88');R(cx,x+2,hy+5,1,1,'#ff9e9e88')}
+    else{const ex=dir==='right'?x+1:x-2;if(!blink)R(cx,ex,hy+3,1,2,'#1a1830');R(cx,dir==='right'?x-4:x+3,hy+2,1,4,hair)}
+  }
+  if(L.phones){R(cx,x-5,hy+1,1,4,'#2a2847');R(cx,x+4,hy+1,1,4,'#2a2847');R(cx,x-4,hy-2,8,1,'#2a2847');if(dir!=='up'){R(cx,x-5,hy+2,1,2,'#ff8a5c');R(cx,x+4,hy+2,1,2,'#ff8a5c')}}
+  if(L.cap){R(cx,x-4,hy-2,8,3,L.cap);R(cx,x-4,hy,8,1,L.capBand);if(dir==='down')R(cx,x-3,hy+1,6,1,L.cap);else if(dir==='right')R(cx,x+2,hy+1,3,1,L.cap);else if(dir==='left')R(cx,x-5,hy+1,3,1,L.cap)}
+  // chair back over seated agent
+  if(sit&&a.atDesk){R(cx,x-6,y-6,12,6,'#2f2c4d');R(cx,x-5,y-5,10,2,'#3d3a63')}
+  a.headY=hy-2;
+}
+const ICON={
+  thinking:['.......','.......','.#.#.#.','.......','.......'],
+  reading:['.##.##.','#..#..#','#..#..#','#..#..#','.##.##.'],
+  editing:['.....##','....##.','...##..','.##....','##.....'],
+  writing:['.......','#.#.#.#','.......','##.###.','.......'],
+  running:['#......','.#.....','#..###.','.......','.......'],
+  searching:['.###...','#...#..','#...#..','.###...','....##.'],
+  delegating:['.#...#.','###.###','.#...#.','.......','#######'],
+  planning:['#.###..','.......','#.####.','.......','#.##...'],
+  waiting:['...#...','...#...','...#...','.......','...#...'],
+  done:['......#','.....#.','#...#..','.#.#...','..#....'],
+  idle:['###....','..#.###','.#....#','###..#.','....###'],
+};
+function bubble(a,t){
+  const ic=ICON[a.atDesk||a.state==='idle'?a.state:null];if(!ic||(a.state==='idle'&&!a.sit))return;
+  const x=Math.round(a.x)+5,y=Math.round(a.headY)-12+((t/400|0)%2);
+  const col=STC[a.state]||'#fff';
+  R(cx,x,y,11,9,'#fffaf0');R(cx,x-1,y+1,13,7,'#fffaf0');R(cx,x+1,y+9,2,2,'#fffaf0');R(cx,x,y+11,1,1,'#fffaf0');
+  if(a.state!=='thinking')ic.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='#')R(cx,x+2+i,y+2+j,1,1,col)}));
+  if(a.state==='thinking'){for(let i=0;i<3;i++)R(cx,x+3+i*2,y+4-(((t/250|0)%3)===i?1:0),1,1,col)}
+}
+
+/* ---------- agents & events ---------- */
+const agents=new Map(),log=[];
+const TOOLS={Read:'reading',Grep:'reading',Glob:'reading',LS:'reading',NotebookRead:'reading',WebFetch:'searching',WebSearch:'searching',Edit:'editing',MultiEdit:'editing',Write:'editing',NotebookEdit:'editing',Bash:'running',BashOutput:'running',KillShell:'running',Task:'delegating',Agent:'delegating',TodoWrite:'planning'};
+const VERB={writing:'Writing a reply',thinking:'Thinking',reading:'Reading',editing:'Editing',running:'Running',searching:'Browsing the web',delegating:'Delegating to a helper',planning:'Planning',waiting:'Needs your OK',done:'Done',idle:'Idle',working:'Working'};
+function say(a){
+  if(a.state==='idle')return a.spot?a.spot.label:'Idle';
+  if(a.state==='running'&&a.detail)return 'Running '+a.detail;
+  if((a.state==='reading'||a.state==='editing')&&a.detail)return VERB[a.state]+' '+a.detail;
+  if(a.state==='working'&&a.detail)return 'Using '+a.detail;
+  return VERB[a.state]||a.state;
+}
+function addLog(a,txt){log.unshift({t:new Date(),who:a.name,txt});log.length=Math.min(log.length,60)}
+function nameFor(ev){const L=LOOK[ev.source]||LOOK.other;return (ev.project?L.label+' · '+ev.project:L.label)+(ev.demo&&local?' (demo)':'')}
+const shortName=a=>a.name.replace(/^Claude Code · /,'')
+function getAgent(ev){
+  let a=agents.get(ev.sid);
+  if(!a){
+    a={id:ev.sid,source:ev.source,name:nameFor(ev),x:DOOR.x*T+16,y:CH-6,path:[],dir:'up',state:'idle',detail:'',since:Date.now(),last:Date.now(),tools:0,desk:null,spot:null,sit:0,atDesk:false,leaving:false,nextWander:0,demo:!!ev.demo};
+    agents.set(ev.sid,a);addLog(a,'walked in');if(ev.kind==='presence'&&ev.source.endsWith('-desktop'))a.state='idle';
+  }
+  if(ev.project)a.name=nameFor(ev);
+  return a;
+}
+function setState(a,s,detail=''){if(a.state!==s||a.detail!==detail){a.state=s;a.detail=detail;a.since=Date.now()}}
+function apply(ev){
+  if(!ev||!ev.sid)return;
+  if(ev.kind==='end'){const a=agents.get(ev.sid);if(a&&!a.leaving){a.leaving=true;freeSpot(a);if(a.desk)a.desk.owner=null;a.desk=null;go(a,{x:DOOR.x*T+16,y:CH-4,goal:{x:15,y:19}});addLog(a,a.source.endsWith('-desktop')?'was closed and left the room':'left the room')}return}
+  const a=getAgent(ev);a.last=Date.now();a.leaving=false;
+  switch(ev.kind){
+    case 'start':if(a.state==='done')setState(a,'idle');break;
+    case 'presence':break;
+    case 'prompt':setState(a,'thinking');addLog(a,'got a new task');break;
+    case 'compact':setState(a,'thinking','');break;
+    case 'tool':{const s=TOOLS[ev.tool]||(ev.tool&&ev.tool.startsWith('mcp__')?'working':'working');const det=s==='working'?(ev.detail||(ev.tool||'').replace(/^mcp__/,'').replace(/__/g,' ')):ev.detail||'';setState(a,s,det);a.tools++;{const t=say(a);addLog(a,t[0].toLowerCase()+t.slice(1))}break}
+    case 'toolDone':if(a.state!=='waiting')setState(a,'thinking');else setState(a,'thinking');break;
+    case 'notify':setState(a,'waiting');addLog(a,'is waiting for your OK');break;
+    case 'subStop':if(a.state==='delegating')setState(a,'thinking');break;
+    case 'busy':setState(a,'writing');addLog(a,'is writing a reply');break;
+    case 'stop':setState(a,'done');addLog(a,'finished the task');break;
+  }
+}
+function freeSpot(a){if(a.spot){a.spot.who=null;a.spot=null}}
+function go(a,dest){const tx=Math.floor(a.x/T),ty=Math.min(H-1,Math.floor((a.y-2)/T));const p=path(tx,ty,dest.goal.x,dest.goal.y);p.shift();p.push({x:dest.x,y:dest.y});a.path=p;a.sit=0;a.atDesk=false;a.dest=dest}
+function think(a,now){
+  if(a.leaving){if(!a.path.length)agents.delete(a.id);return}
+  const working=a.state!=='idle'&&!(a.state==='done'&&now-a.since>7000);
+  if(a.state==='done'&&now-a.since>7000)setState(a,'idle');
+  if(working){
+    freeSpot(a);
+    if(!a.desk){a.desk=[0,2,5,7,1,3,4,6].map(i=>desks[i]).find(d=>!d.owner)||desks[hash(a.id)%desks.length];a.desk.owner=a}
+    if(a.dest!==a.desk.seat&&a.dest!==a.desk)go(a,{...a.desk.seat,goal:a.desk.goal,isDesk:1}),a.dest=a.desk;
+    if(!a.path.length&&a.dest===a.desk){a.atDesk=true;a.sit=1;a.dir='up'}
+  } else {
+    a.atDesk=false;
+    if(!a.spot||now>a.nextWander){
+      const free=spots.filter(s=>!s.who);if(!free.length)return;
+      freeSpot(a);const s=free[hash(a.id+now)%free.length];s.who=a;a.spot=s;a.nextWander=now+20000+hash(a.id+'w'+now)%25000;go(a,s);
+    }
+    if(!a.path.length&&a.spot){a.sit=a.spot.sit||0;a.dir=a.spot.face}
+  }
+  if(!a.demo&&now-a.last>(a.source==='claude-code'?45*60000:120000))apply({sid:a.id,kind:'end'});
+}
+function move(a,dt){
+  if(!a.path.length)return;
+  const p=a.path[0],dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),sp=46*dt;
+  if(Math.abs(dx)>Math.abs(dy))a.dir=dx>0?'right':'left';else a.dir=dy>0?'down':'up';
+  if(d<=sp){a.x=p.x;a.y=p.y;a.path.shift()}else{a.x+=dx/d*sp;a.y+=dy/d*sp}
+}
+
+/* ---------- render loop ---------- */
+const tagsEl=document.getElementById('tags'),tagNodes=new Map();
+let lastT=performance.now();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frameLoop(t){
+  const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;const now=Date.now();
+  for(const a of agents.values()){think(a,now);move(a,still?dt*4:dt)}
+  cx.drawImage(bg,0,0);drawWindows(t);drawClock();drawRack(t);desks.forEach(d=>drawMonitor(d,t));
+  const list=[...agents.values()].sort((p,q)=>p.y-q.y);
+  list.forEach(a=>drawChar(a,t));list.forEach(a=>bubble(a,t));
+  // tags
+  for(const [id,n] of tagNodes)if(!agents.has(id)){n.remove();tagNodes.delete(id)}
+  for(const a of list){
+    let n=tagNodes.get(a.id);
+    if(!n){n=document.createElement('div');n.className='tag';n.innerHTML='<b><span class="dot"></span><span class="nm"></span></b><i></i>';tagsEl.appendChild(n);tagNodes.set(a.id,n)}
+    n.style.left=(a.x/CW*100)+'%';n.style.top=((a.headY-14-(a.atDesk&&a.desk&&a.desk.x%8===7?11:0))/CH*100)+'%';
+    n.querySelector('.nm').textContent=shortName(a);n.querySelector('.dot').style.background=STC[a.state]||'#999';
+    const i=n.querySelector('i');const s=a.path.length&&a.state!=='idle'?'Heading to desk':say(a);if(i.textContent!==s)i.textContent=s;
+  }
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+
+const ago=ms=>{const s=Math.floor(ms/1000);return s<60?s+'s':Math.floor(s/60)+'m'};
+function panel(){
+  const L=document.getElementById('list'),arr=[...agents.values()].filter(a=>!a.leaving);
+  L.innerHTML=arr.length?arr.map(a=>{const L=LOOK[a.source]||LOOK.other;return `<div class="ag"><div class="av" style="background:${L.av||L.shirt}">${esc(L.ini||a.name[0])}</div><div><div class="n">${esc(a.name)}</div><div class="s"><span class="dot" style="display:inline-block;margin-right:6px;background:${STC[a.state]}"></span>${esc(say(a))}</div></div><div class="t">${ago(Date.now()-a.since)}</div></div>`}).join(''):'<p class="muted">Nobody here yet.</p>';
+  document.getElementById('log').innerHTML=log.slice(0,40).map(l=>`<li>${l.t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} <span>${esc(l.who)}</span> ${esc(l.txt)}</li>`).join('');
+  document.getElementById('empty').hidden=arr.length>0||demoOn;
+}
+setInterval(panel,600);
+
+/* ---------- live connection ---------- */
+const modeEl=document.getElementById('mode'),modeTxt=document.getElementById('modeTxt');
+const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+function setMode(c,txt){modeEl.className='pill '+c;modeTxt.textContent=txt}
+if(local){
+  const es=new EventSource('/events');
+  es.onopen=()=>setMode('live','Live');
+  es.onerror=()=>setMode('off','Server offline, retrying');
+  es.addEventListener('snapshot',e=>{try{JSON.parse(e.data).forEach(apply)}catch{}});
+  es.onmessage=e=>{try{apply(JSON.parse(e.data))}catch{}};
+  const tb=document.getElementById('testBtn');tb.hidden=false;
+  const post=b=>fetch('/hook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  tb.addEventListener('click',async()=>{
+    tb.disabled=true;
+    const s={session_id:'test-'+Date.now(),cwd:'/test-agent'},w=ms=>new Promise(r=>setTimeout(r,ms));
+    const steps=[['SessionStart'],['UserPromptSubmit'],['PreToolUse',{tool_name:'Read',tool_input:{file_path:'/x/README.md'}}],['PostToolUse'],['PreToolUse',{tool_name:'Edit',tool_input:{file_path:'/x/app.js'}}],['PostToolUse'],['PreToolUse',{tool_name:'Bash',tool_input:{command:'npm test'}}],['PostToolUse'],['Stop'],['SessionEnd']];
+    try{for(const [e,x] of steps){await post({...s,hook_event_name:e,...(x||{})});await w(e==='Stop'?8000:2500)}}catch{}
+    tb.disabled=false;
+  });
+  const dg=document.getElementById('diag'),db=document.getElementById('diagBody');
+  const row=(k,v)=>`<div class="ag" style="grid-template-columns:minmax(0,1fr) auto"><div class="s" style="color:var(--ink)">${k}</div><div class="t">${v}</div></div>`;
+  const ok=t=>`<span style="color:#5ee08a">${t}</span>`,bad=t=>`<span style="color:#ff6b6b">${t}</span>`;
+  const heard=t=>t?ok(ago(Date.now()-t)+' ago'):'<span>not yet</span>';
+  const app=a=>!a?'<span>macOS only</span>':a.running?ok(a.busy?'writing':'open'):'<span>closed</span>';
+  async function diag(){
+    dg.hidden=false;
+    try{const s=await (await fetch('/status',{cache:'no-store'})).json();
+      db.innerHTML=row('Server',ok('running'))+row('Claude Code hooks',heard(s.lastHook))+row('Browser extension',heard(s.lastBrowser))+row('Claude app',app(s.apps&&s.apps.claude))+row('ChatGPT app',app(s.apps&&s.apps.chatgpt));
+    }catch{db.innerHTML=row('Server',bad('not reachable'))}
+  }
+  diag();setInterval(diag,4000);
+} else setMode('demo','Demo');
+
+/* ---------- demo simulator ---------- */
+let demoOn=false,demoTimers=[];
+const FILES={'agent-room':['server.js','index.html','hooks.json','README.md','extension.js'],'portfolio':['Hero.tsx','globals.css','page.tsx','Footer.tsx','next.config.js'],'api':['routes.ts','db.ts','auth.ts','schema.sql']};
+const CMDS=['npm','git','node','pytest','ls','npx'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const wait=ms=>new Promise(r=>demoTimers.push(setTimeout(r,ms)));
+async function demoClaudeCode(sid,project){
+  apply({sid,source:'claude-code',project,kind:'start',demo:1});
+  await wait(1500+Math.random()*3000);
+  while(demoOn){
+    apply({sid,source:'claude-code',project,kind:'prompt',demo:1});await wait(2500+Math.random()*2500);
+    const n=3+Math.floor(Math.random()*6);
+    for(let i=0;i<n&&demoOn;i++){
+      const tool=pick(['Read','Read','Grep','Edit','Edit','Write','Bash','Bash','WebSearch','TodoWrite','Task']);
+      const detail=['Bash'].includes(tool)?pick(CMDS):['Read','Edit','Write'].includes(tool)?pick(FILES[project]||FILES.api):'';
+      if(Math.random()<.08){apply({sid,source:'claude-code',project,kind:'notify',demo:1});await wait(4000)}
+      apply({sid,source:'claude-code',project,kind:'tool',tool,detail,demo:1});await wait(2500+Math.random()*4000);
+      apply({sid,source:'claude-code',project,kind:'toolDone',tool,demo:1});await wait(900+Math.random()*1500);
+    }
+    apply({sid,source:'claude-code',project,kind:'stop',demo:1});
+    await wait(15000+Math.random()*20000);
+  }
+}
+async function demoChat(sid,source){
+  await wait(4000+Math.random()*6000);
+  while(demoOn){apply({sid,source,kind:'prompt',demo:1});await wait(5000+Math.random()*7000);apply({sid,source,kind:'stop',demo:1});await wait(14000+Math.random()*20000)}
+}
+async function demoDesktop(sid,source){
+  apply({sid,source,kind:'start',demo:1});await wait(6000+Math.random()*8000);
+  while(demoOn){apply({sid,source,kind:'busy',demo:1});await wait(5000+Math.random()*8000);apply({sid,source,kind:'stop',demo:1});await wait(16000+Math.random()*20000)}
+}
+function startDemo(){
+  demoOn=true;document.getElementById('demoBtn').classList.add('on');document.getElementById('demoBtn').textContent='Stop demo';
+  demoClaudeCode('demo-cc-1','agent-room');demoClaudeCode('demo-cc-2','portfolio');
+  setTimeout(()=>demoOn&&demoClaudeCode('demo-cc-3','api'),9000);
+  demoChat('demo-gpt','chatgpt');demoChat('demo-claude','claude-web');
+  demoDesktop('demo-claude-app','claude-desktop');demoDesktop('demo-gpt-app','chatgpt-desktop');
+}
+function stopDemo(){
+  demoOn=false;demoTimers.forEach(clearTimeout);demoTimers=[];
+  for(const a of agents.values())if(a.demo)apply({sid:a.id,kind:'end'});
+  const btn=document.getElementById('demoBtn');btn.classList.remove('on');btn.textContent='Demo agents';
+}
+document.getElementById('demoBtn').addEventListener('click',()=>demoOn?stopDemo():startDemo());
+if(!local||/demo/.test(location.hash))startDemo();
+if(!local)document.getElementById('foot').textContent='This is the demo with simulated agents. Run the local server to see your real Claude Code, ChatGPT and Claude sessions here live.';
+panel();
+}
+</script>
+</body>
+</html>

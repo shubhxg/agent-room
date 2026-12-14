@@ -1,0 +1,7 @@
+{
+  "name": "agent-room",
+  "version": "1.0.0",
+  "description": "A live pixel-art office where your Claude Code, ChatGPT and Claude sessions show up as characters at work.",
+  "scripts": { "start": "node server.js", "hooks": "node install-hooks.js", "unhooks": "node install-hooks.js --uninstall" },
+  "license": "MIT"
+}
