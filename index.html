@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Room · a live pixel office for your AI agents</title>
+<meta name="description" content="Agent Room is a free Mac app that turns your Claude Code sessions, the Claude and ChatGPT apps, and browser chats into little characters working in a cozy pixel office.">
+<meta property="og:title" content="Agent Room">
+<meta property="og:description" content="A live pixel office for your AI agents. Free for Mac.">
+<meta property="og:image" content="assets/room.png">
+<link rel="icon" type="image/png" href="assets/icon-128.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1830;--panel:#252140;--line:#38325c;--ink:#f3eee6;--mute:#b3abd0;--acc:#ff8a5c;--deep:#0f0d1e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(20px,3vw)}
+h1,h2,h3,.brand{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:700;letter-spacing:.5px;margin:0}
+nav{display:flex;align-items:center;gap:12px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font-size:26px;text-decoration:none}
+.brand img{width:34px;height:34px;border-radius:8px}
+.sp{flex:1}
+.brand{white-space:nowrap}
+@media(max-width:560px){.brand{font-size:21px}.brand img{width:28px;height:28px}nav .nav-how{display:none}}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--ink);text-decoration:none}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:#5ee08a;box-shadow:0 0 0 3px #5ee08a33}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 18px;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.btn.primary{background:var(--acc);color:#1b1830;border-color:var(--acc);min-height:54px;padding:0 26px;font-size:17px;box-shadow:0 5px 0 #c4603a}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #c4603a}
+.btn svg{flex:none}
+.hero{text-align:center;padding:56px 0 40px}
+.hero .pill{margin-bottom:22px}
+.hero h1{max-width:820px;margin:0 auto;font-size:clamp(40px,7vw,76px);line-height:1}
+.hero p.lead{font-size:clamp(17px,2vw,20px);color:var(--mute);max-width:640px;margin:18px auto 30px}
+.cta{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center}
+.fine{color:var(--mute);font-size:13px;margin-top:16px}
+.stage{position:relative;margin:44px auto 0;border-radius:14px;overflow:hidden;border:4px solid var(--deep);box-shadow:0 10px 0 var(--deep),0 30px 60px #0008;background:var(--deep)}
+.stage img{display:block;width:100%;height:auto}
+.tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;animation:bob 3s ease-in-out infinite}
+.tag b{display:flex;align-items:center;gap:6px;background:#15132add;color:#fff;font:600 13px/1 Inter,sans-serif;padding:6px 9px;border-radius:8px;white-space:nowrap}
+.tag i{font:500 12px/1 Inter,sans-serif;font-style:normal;background:#fffffff0;color:#221d3a;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.tag .dot{width:7px;height:7px;box-shadow:none}
+@keyframes bob{50%{transform:translate(-50%,calc(-100% - 4px))}}
+@media(prefers-reduced-motion:reduce){.tag{animation:none}html{scroll-behavior:auto}}
+@media(max-width:640px){.tag{display:none}}
+section{padding:64px 0}
+.sec-h{text-align:center;margin-bottom:34px}
+.sec-h h2{font-size:clamp(28px,4vw,40px)}
+.sec-h p{color:var(--mute);margin:8px auto 0;max-width:560px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{font-size:20px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.ico{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#1b1830;flex:none}
+.states{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+.states .pill .dot{box-shadow:none}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.step{position:relative;padding-top:56px}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:18px;left:20px;width:30px;height:30px;border-radius:8px;background:var(--acc);color:#1b1830;font:700 17px/30px "Pixelify Sans",sans-serif;text-align:center}
+.final{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:48px 24px;margin:0 0 64px}
+.final h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px}
+.final p{color:var(--mute);margin:0 auto 26px;max-width:520px}
+footer{border-top:1px solid var(--line);padding:24px 0 36px;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="assets/icon-128.png" alt="">Agent Room</a>
+    <span class="sp"></span>
+    <a class="btn nav-how" href="#how">How it works</a>
+    <a class="btn" href="assets/Agent-Room.dmg" download>Download</a>
+  </nav>
+
+  <header class="hero">
+    <span class="pill"><span class="dot"></span>Free for Mac · macOS 13+</span>
+    <h1>Watch your AI agents get to work</h1>
+    <p class="lead">Agent Room is a live pixel office for your AI agents. Every Claude Code session, the Claude and ChatGPT apps, and browser chats show up as little characters who walk to a desk when they start working and head to the lounge when they're done.</p>
+    <div class="cta">
+      <a class="btn primary" href="assets/Agent-Room.dmg" download>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
+        Download for Mac
+      </a>
+    </div>
+    <p class="fine">Version 1.0 · 0.5 MB · Apple silicon and Intel</p>
+
+    <div class="stage">
+      <img src="assets/room.png" width="1000" height="594" alt="An isometric pixel office where agent characters sit at desks, chat at a huddle table and relax on a sofa, each with a name tag and a status like Thinking or Editing index.html">
+    </div>
+  </header>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>One room, every agent</h2>
+      <p>Each agent gets its own character, and the room shows what it's doing right now.</p>
+    </div>
+    <div class="grid">
+      <div class="card"><h3><span class="ico" style="background:#e07a55">CC</span>Claude Code</h3><p>Every session in the terminal, your IDE or the desktop app's Code tab, named after its project folder. See each read, edit, command and permission request.</p></div>
+      <div class="card"><h3><span class="ico" style="background:#f0a070">CA</span>Desktop apps</h3><p>The Claude and ChatGPT desktop apps get a character too. They walk in when the app opens and walk out when it quits.</p></div>
+      <div class="card"><h3><span class="ico" style="background:#2fb889">G</span>Browser chats</h3><p>A tiny Chrome extension brings ChatGPT and Claude chats in your browser into the room.</p></div>
+    </div>
+    <div class="states">
+      <span class="pill"><span class="dot" style="background:#b48cff"></span>Thinking</span>
+      <span class="pill"><span class="dot" style="background:#ff8a5c"></span>Editing code</span>
+      <span class="pill"><span class="dot" style="background:#4fc3f7"></span>Browsing the web</span>
+      <span class="pill"><span class="dot" style="background:#ffc857"></span>Delegating to a helper</span>
+      <span class="pill"><span class="dot" style="background:#ff6b6b"></span>Needs your OK</span>
+      <span class="pill"><span class="dot" style="background:#5ee08a"></span>Done</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>A cozy office that runs itself</h2>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Idle life</h3><p>Finished agents grab a coffee, sink into a beanbag, chat at the huddle table or play a round at the arcade machine.</p></div>
+      <div class="card"><h3>Menu bar count</h3><p>A menu bar icon shows how many agents are working, so you know at a glance when everyone's done.</p></div>
+      <div class="card"><h3>Private by design</h3><p>Everything runs on your Mac. No accounts and no cloud. Only status signals reach the room, never your prompts, code or replies.</p></div>
+      <div class="card"><h3>Day and night</h3><p>The windows follow your local time and the wall clock shows the real time. Front and angled views included.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>Up and running in a minute</h2>
+    </div>
+    <div class="steps">
+      <div class="card step"><h3>Download</h3><p>Open <code>Agent Room.dmg</code> and drag Agent Room into Applications.</p></div>
+      <div class="card step"><h3>Open it</h3><p>The first time, macOS may say it can't verify the developer. Go to System Settings, then Privacy &amp; Security, and click Open Anyway.</p></div>
+      <div class="card step"><h3>Start an agent</h3><p>Claude Code tracking is set up for you, and the app starts at login. Kick off a session and watch someone walk in.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="final">
+    <h2>Give your agents a room</h2>
+    <p>Free, open source under the MIT license, and about half a megabyte.</p>
+    <a class="btn primary" href="assets/Agent-Room.dmg" download>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
+      Download for Mac
+    </a>
+    <p class="fine">Requires macOS 13 or later.</p>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Agent Room · MIT License</span>
+    <span>Made for people who like to watch their agents work.</span>
+  </div>
+</footer>
+</body>
+</html>
