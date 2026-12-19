@@ -28,12 +28,15 @@ nav{display:flex;align-items:center;gap:12px;padding:18px 0}
 @media(max-width:560px){.brand{font-size:21px}.brand img{width:28px;height:28px}nav .nav-how{display:none}}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--ink);text-decoration:none}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#5ee08a;box-shadow:0 0 0 3px #5ee08a33}
-.btn{display:inline-flex;align-items:center;gap:10px;font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 18px;text-decoration:none;cursor:pointer}
-.btn:hover{border-color:var(--acc)}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 18px;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 var(--deep);transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease,filter .12s ease}
+.btn:hover{border-color:var(--acc);transform:translateY(3px);box-shadow:0 1px 0 var(--deep)}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--deep)}
 .btn:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .btn.primary{background:var(--acc);color:#1b1830;border-color:var(--acc);min-height:54px;padding:0 26px;font-size:17px;box-shadow:0 5px 0 #c4603a}
-.btn.primary:hover{filter:brightness(1.06)}
-.btn.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #c4603a}
+.btn.primary:hover{transform:translateY(4px);box-shadow:0 1px 0 #c4603a;filter:brightness(1.05)}
+.btn.primary:active{transform:translateY(5px);box-shadow:0 0 0 #c4603a;filter:brightness(.97)}
+.btn.primary svg{transition:transform .2s ease}
+.btn.primary:hover svg{transform:translateY(2px)}
 .btn svg{flex:none}
 .hero{text-align:center;padding:56px 0 40px}
 .hero .pill{margin-bottom:22px}
@@ -69,6 +72,36 @@ section{padding:64px 0}
 .final p{color:var(--mute);margin:0 auto 26px;max-width:520px}
 footer{border-top:1px solid var(--line);padding:24px 0 36px;color:var(--mute);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.dot.pulse{animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #5ee08a88}100%{box-shadow:0 0 0 9px #5ee08a00}}
+.stage{transition:transform .25s ease-out}
+.stage img{transition:transform .25s ease-out}
+.float{position:absolute;right:18px;bottom:18px;width:270px;background:#252140f2;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;box-shadow:0 12px 30px #0008}
+.float h3{font-size:15px;margin:0 0 6px}
+.float .ag{display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.float .ag:first-of-type{border-top:0}
+.float .av{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:700 10px Inter,sans-serif;color:#1b1830}
+.float .n{font:600 13px/1.25 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.float .s{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden}
+.float .s .dot{width:7px;height:7px;box-shadow:none;transition:background .3s}
+.float .s span:last-child{transition:opacity .25s}
+@media(max-width:760px){.float{display:none}}
+.card{transition:transform .2s ease,border-color .2s ease}
+.grid .card:hover,.steps .card:hover,.alt .card:hover{transform:translateY(-4px);border-color:#5a5190}
+.states .pill{transition:background .3s,border-color .3s,transform .3s}
+.states .pill.lit{border-color:var(--acc);transform:translateY(-3px)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+.hero h1 .blink{display:inline-block;width:.45em;height:.12em;background:var(--acc);margin-left:.08em;vertical-align:baseline;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.alt{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.alt .card{display:flex;flex-direction:column;gap:12px;padding:24px}
+.alt .card p{font-size:15px}
+.alt ol{margin:0;padding-left:20px;color:var(--mute);font-size:15px}
+.alt ol li{margin:4px 0}
+.alt .btn{align-self:flex-start;margin-top:auto}
+.tagline{display:inline-flex;align-items:center;gap:6px;font:600 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;padding:2px 6px;border-radius:6px}
 </style>
 </head>
@@ -78,12 +111,13 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
     <a class="brand" href="#"><img src="assets/icon-128.png" alt="">Agent Room</a>
     <span class="sp"></span>
     <a class="btn nav-how" href="#how">How it works</a>
+    <a class="btn nav-how" href="#other">Windows &amp; Linux</a>
     <a class="btn" href="assets/Agent-Room.dmg" download>Download</a>
   </nav>
 
   <header class="hero">
-    <span class="pill"><span class="dot"></span>Free for Mac · macOS 13+</span>
-    <h1>Watch your AI agents get to work</h1>
+    <span class="pill"><span class="dot pulse"></span>Free for Mac · macOS 13+</span>
+    <h1>Watch your AI agents get to work<span class="blink" aria-hidden="true"></span></h1>
     <p class="lead">Agent Room is a live pixel office for your AI agents. Every Claude Code session, the Claude and ChatGPT apps, and browser chats show up as little characters who walk to a desk when they start working and head to the lounge when they're done.</p>
     <div class="cta">
       <a class="btn primary" href="assets/Agent-Room.dmg" download>
@@ -93,24 +127,28 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
     </div>
     <p class="fine">Version 1.0 · 0.5 MB · Apple silicon and Intel</p>
 
-    <div class="stage">
-      <img src="assets/room.png" width="1000" height="594" alt="An isometric pixel office where agent characters sit at desks, chat at a huddle table and relax on a sofa, each with a name tag and a status like Thinking or Editing index.html">
+    <div class="stage" id="stage">
+      <img src="assets/room.png" width="1000" height="594" id="room" alt="An isometric pixel office where agent characters sit at desks, chat at a huddle table and relax on a sofa, each with a name tag and a status like Thinking or Editing index.html">
+          <div class="float" aria-hidden="true">
+        <h3>In the room</h3>
+        <div id="feed"></div>
+      </div>
     </div>
   </header>
 </div>
 
 <section>
   <div class="wrap">
-    <div class="sec-h">
+    <div class="sec-h reveal">
       <h2>One room, every agent</h2>
       <p>Each agent gets its own character, and the room shows what it's doing right now.</p>
     </div>
-    <div class="grid">
+    <div class="grid reveal">
       <div class="card"><h3><span class="ico" style="background:#e07a55">CC</span>Claude Code</h3><p>Every session in the terminal, your IDE or the desktop app's Code tab, named after its project folder. See each read, edit, command and permission request.</p></div>
       <div class="card"><h3><span class="ico" style="background:#f0a070">CA</span>Desktop apps</h3><p>The Claude and ChatGPT desktop apps get a character too. They walk in when the app opens and walk out when it quits.</p></div>
       <div class="card"><h3><span class="ico" style="background:#2fb889">G</span>Browser chats</h3><p>A tiny Chrome extension brings ChatGPT and Claude chats in your browser into the room.</p></div>
     </div>
-    <div class="states">
+    <div class="states reveal">
       <span class="pill"><span class="dot" style="background:#b48cff"></span>Thinking</span>
       <span class="pill"><span class="dot" style="background:#ff8a5c"></span>Editing code</span>
       <span class="pill"><span class="dot" style="background:#4fc3f7"></span>Browsing the web</span>
@@ -123,10 +161,10 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
 
 <section>
   <div class="wrap">
-    <div class="sec-h">
+    <div class="sec-h reveal">
       <h2>A cozy office that runs itself</h2>
     </div>
-    <div class="grid">
+    <div class="grid reveal">
       <div class="card"><h3>Idle life</h3><p>Finished agents grab a coffee, sink into a beanbag, chat at the huddle table or play a round at the arcade machine.</p></div>
       <div class="card"><h3>Menu bar count</h3><p>A menu bar icon shows how many agents are working, so you know at a glance when everyone's done.</p></div>
       <div class="card"><h3>Private by design</h3><p>Everything runs on your Mac. No accounts and no cloud. Only status signals reach the room, never your prompts, code or replies.</p></div>
@@ -137,10 +175,10 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
 
 <section id="how">
   <div class="wrap">
-    <div class="sec-h">
+    <div class="sec-h reveal">
       <h2>Up and running in a minute</h2>
     </div>
-    <div class="steps">
+    <div class="steps reveal">
       <div class="card step"><h3>Download</h3><p>Open <code>Agent Room.dmg</code> and drag Agent Room into Applications.</p></div>
       <div class="card step"><h3>Open it</h3><p>The first time, macOS may say it can't verify the developer. Go to System Settings, then Privacy &amp; Security, and click Open Anyway.</p></div>
       <div class="card step"><h3>Start an agent</h3><p>Claude Code tracking is set up for you, and the app starts at login. Kick off a session and watch someone walk in.</p></div>
@@ -148,8 +186,47 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
   </div>
 </section>
 
+<section id="other">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      <h2>Not on a Mac?</h2>
+      <p>Agent Room also runs on Windows and Linux with Node.js, and a small browser extension brings your ChatGPT and Claude chats into the room.</p>
+    </div>
+    <div class="alt reveal">
+      <div class="card">
+        <span class="tagline"><span class="ico" style="background:#7fd1a5;width:26px;height:26px;font-size:10px">JS</span>Windows · Linux · any OS</span>
+        <h3>Run it with Node.js</h3>
+        <ol>
+          <li>Install <a href="https://nodejs.org">Node.js 18 or newer</a>.</li>
+          <li>Download the source and unzip it.</li>
+          <li>Run <code>node server.js</code> and <code>node install-hooks.js</code>.</li>
+          <li>Open <code>http://127.0.0.1:4777</code> in your browser.</li>
+        </ol>
+        <a class="btn" href="https://github.com/shubhxg/agent-room/archive/refs/heads/main.zip">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
+          Download source (.zip)
+        </a>
+      </div>
+      <div class="card">
+        <span class="tagline"><span class="ico" style="background:#4fc3f7;width:26px;height:26px;font-size:10px">EXT</span>Chrome · Arc · Brave · Edge</span>
+        <h3>Add the browser extension</h3>
+        <ol>
+          <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+          <li>Click Load unpacked and pick the <code>extension</code> folder from the source.</li>
+          <li>Refresh any open chatgpt.com or claude.ai tabs.</li>
+        </ol>
+        <p>It only notices when a reply starts and stops, and never reads your messages. It works with the Mac app or the Node version.</p>
+        <a class="btn" href="https://github.com/shubhxg/agent-room/tree/main/extension">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
+          View the extension on GitHub
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div class="wrap">
-  <div class="final">
+  <div class="final reveal">
     <h2>Give your agents a room</h2>
     <p>Free, open source under the MIT license, and about half a megabyte.</p>
     <a class="btn primary" href="assets/Agent-Room.dmg" download>
@@ -162,9 +239,39 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
 
 <footer>
   <div class="wrap">
-    <span>Agent Room · MIT License</span>
+    <span>Agent Room · MIT License · <a href="https://github.com/shubhxg/agent-room">GitHub</a></span>
     <span>Made for people who like to watch their agents work.</span>
   </div>
 </footer>
+<script>
+(()=>{
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const C={think:'#b48cff',edit:'#ff8a5c',web:'#4fc3f7',del:'#ffc857',ok:'#ff6b6b',done:'#5ee08a',idle:'#9a93b8'};
+const agents=[
+ {n:'Claude Code · agent-room',a:'CC',c:'#e07a55',q:[['think','Thinking'],['edit','Editing index.html'],['edit','Running npm test'],['done','Done'],['idle','Grabbing a coffee']]},
+ {n:'ChatGPT app',a:'GA',c:'#2fb889',q:[['think','Thinking'],['web','Browsing the web'],['done','Done'],['idle','Relaxing on the sofa']]},
+ {n:'Claude Code · api',a:'CC',c:'#e07a55',q:[['edit','Editing db.ts'],['del','Delegating to a helper'],['ok','Needs your OK'],['edit','Running migrations'],['done','Done'],['idle','At the arcade']]},
+];
+const feed=document.getElementById('feed');
+const rows=agents.map((g,i)=>{const r=document.createElement('div');r.className='ag';
+ const av=document.createElement('span');av.className='av';av.style.background=g.c;av.textContent=g.a;
+ const box=document.createElement('div');const n=document.createElement('div');n.className='n';n.textContent=g.n;
+ const s=document.createElement('div');s.className='s';const d=document.createElement('span');d.className='dot';const t=document.createElement('span');
+ s.append(d,t);box.append(n,s);r.append(av,box);feed.append(r);g.i=i;g.d=d;g.t=t;set(g);return r});
+function set(g){const [k,l]=g.q[g.i%g.q.length];g.d.style.background=C[k];g.t.textContent=l}
+let tick=0;
+if(!still)setInterval(()=>{const g=agents[tick++%agents.length];g.t.style.opacity=0;setTimeout(()=>{g.i++;set(g);g.t.style.opacity=1},250)},1500);
+const pills=[...document.querySelectorAll('.states .pill')];let p=0;
+if(!still)setInterval(()=>{pills.forEach(x=>x.classList.remove('lit'));pills[p++%pills.length].classList.add('lit')},1100);
+const st=document.getElementById('stage'),img=document.getElementById('room');
+if(!still&&matchMedia('(hover: hover)').matches){
+ st.addEventListener('mousemove',e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  img.style.transform=`scale(1.04) translate(${-x*14}px,${-y*10}px)`});
+ st.addEventListener('mouseleave',()=>{img.style.transform=''});
+}
+})();
+</script>
 </body>
 </html>
