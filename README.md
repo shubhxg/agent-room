@@ -1,6 +1,6 @@
 # Agent Room
 
-A live pixel-art office for your AI agents. Every Claude Code session, the Claude and ChatGPT desktop apps, and ChatGPT or Claude chats in your browser show up as little characters. When an agent starts working, its character walks to a desk and you can see what it's doing: thinking, reading a file, editing code, running a command, browsing the web, or waiting for your OK. When it finishes, it heads to the lounge for a coffee, a beanbag or a round at the arcade machine.
+A live 3D blocky office for your AI agents. Every Claude Code session, the Claude and ChatGPT desktop apps, and ChatGPT or Claude chats in your browser show up as little blocky characters: Claude agents in orange, ChatGPT agents in green. When an agent starts working, its character walks to a desk and you can see what it's doing: thinking, reading a file, editing code, running a command, browsing the web, or waiting for your OK. When it finishes, it heads to the lounge for a coffee, a beanbag or a round at the arcade machine.
 
 Everything runs locally on your Mac. No accounts, no cloud, no dependencies beyond Node.js. Only status signals reach the room. Your prompts, code and replies never do.
 
@@ -179,7 +179,9 @@ Each tab gets a random id, so two ChatGPT tabs are two characters. The extension
 
 ### The room
 
-`public/index.html` is a single self-contained page: plain JavaScript and a 512×320 canvas scaled up with crisp pixels. Every sprite and piece of furniture is drawn in code, and there are no image files.
+`public/index.html` is a single self-contained page in plain JavaScript. The room is a voxel-style 3D scene drawn on a canvas at 2× resolution, so it stays sharp at any size. Every character and piece of furniture is built from shaded blocks in code, and there are no image files.
+
+There are two camera angles, switched with the **Front view / Angled view** buttons at the top. Front view is the default: you look straight at the room and agents sit behind their desks facing you. Angled view is an isometric 3D view. The page remembers your choice.
 
 - **Map and pathfinding.** The office is a 32×20 tile grid with walls, 8 desks, a lounge (sofa, beanbags, coffee table), a huddle table, a kitchen counter, a bookshelf, a water cooler, an arcade cabinet and a blinking server rack. Characters find their way with breadth-first search over walkable tiles.
 - **Characters.** Each source has its own outfit. Claude Code wears coral with headphones, Claude web has a warm orange shirt, ChatGPT web wears teal, the Claude app a terracotta shirt and cream cap, and the ChatGPT app dark clothes with a teal cap. Skin tone, hair color and hairstyle come from the session id, so the same session always looks the same. Characters walk with leg and arm swing, blink, type with alternating hands, sit on chairs and sofas, and bob when done.
