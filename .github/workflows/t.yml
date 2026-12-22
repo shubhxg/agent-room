@@ -1,0 +1,18 @@
+on: { push: { branches: [windows-app-test] } }
+permissions: { contents: write }
+jobs:
+  t:
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./test.ps1
+        shell: powershell
+        continue-on-error: true
+      - if: always()
+        shell: bash
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout --orphan r; git rm -rfq --cached .; git add -f results; git commit -qm results
+          git push -f origin HEAD:refs/heads/windows-app-results-${{ matrix.os }}
