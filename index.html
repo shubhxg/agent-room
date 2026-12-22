@@ -227,17 +227,16 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
         </button>
       </div>
       <div class="card">
-        <span class="tagline"><span class="ico" style="background:#7fd1a5;width:26px;height:26px;font-size:9px">WIN</span>Windows with Node.js</span>
+        <span class="tagline"><span class="ico" style="background:#7fd1a5;width:26px;height:26px;font-size:9px">WIN</span>Windows 10 or 11</span>
         <h3>Windows</h3>
         <ol>
-          <li>Install <a href="https://nodejs.org">Node.js 18 or newer</a>.</li>
-          <li>Download the source and unzip it.</li>
-          <li>Run <code>node server.js</code> and <code>node install-hooks.js</code>.</li>
-          <li>Open <code>http://127.0.0.1:4777</code> in your browser.</li>
+          <li>Download the installer and open it.</li>
+          <li>If Windows says it protected your PC, click More info, then Run anyway. It says this because the app isn't signed yet.</li>
         </ol>
-        <a class="btn" href="https://github.com/shubhxg/agent-room/archive/refs/heads/main.zip">
+        <p>It sets up Claude Code tracking and starts when you sign in. No Node.js needed.</p>
+        <a class="btn" href="assets/Agent-Room-Setup.exe" download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
-          Download source (.zip)
+          Download for Windows
         </a>
       </div>
       <div class="card wide">
@@ -245,10 +244,10 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#15132a;pa
         <h3>Add the browser extension</h3>
         <ol>
           <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
-          <li>Click Load unpacked and pick the extension folder. It's <code>~/AgentRoom/browser-extension</code> on Mac, <code>~/.local/share/agent-room/extension</code> on Linux, and <code>extension</code> in the unzipped source on Windows.</li>
+          <li>Click Load unpacked and pick the extension folder. It's <code>~/AgentRoom/browser-extension</code> on Mac, <code>~/.local/share/agent-room/extension</code> on Linux, and <code>AgentRoom\browser-extension</code> in your user folder on Windows.</li>
           <li>Refresh any open chatgpt.com or claude.ai tabs.</li>
         </ol>
-        <p>It only notices when a reply starts and stops, and never reads your messages. It works with the Mac app or the Node version.</p>
+        <p>It only notices when a reply starts and stops, and never reads your messages. It works on Mac, Linux and Windows.</p>
         <a class="btn" href="https://github.com/shubhxg/agent-room/tree/main/extension">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
           View the extension on GitHub
