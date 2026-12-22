@@ -1,0 +1,27 @@
+2026/12/22 15:15:20 Agent Room starting
+2026/12/22 15:15:20 Listening on http://127.0.0.1:4777/
+2026/12/22 15:15:20 Claude Code hooks installed
+2026/12/22 15:15:20 [WebView2] Environment created successfully
+2026/12/22 15:15:30 Room loaded
+2026/12/22 15:15:31 claude-code tool Edit é日.txt
+2026/12/22 15:15:32 claude-code tool Edit é日.txt
+2026/12/22 15:15:32 claude-code tool Edit é日.txt
+2026/12/22 15:15:33 claude-code tool Edit é日.txt
+2026/12/22 15:15:43 chatgpt prompt
+2026/12/22 15:16:00 claude-desktop start
+2026/12/22 15:16:00 chatgpt-desktop start
+2026/12/22 15:16:14 claude-desktop busy
+2026/12/22 15:16:14 chatgpt-desktop busy
+2026/12/22 15:16:35 claude-desktop stop
+2026/12/22 15:16:35 claude-desktop end
+2026/12/22 15:16:35 chatgpt-desktop stop
+2026/12/22 15:16:35 chatgpt-desktop end
+2026/12/22 15:17:05 claude-code start
+2026/12/22 15:17:05 claude-code prompt
+2026/12/22 15:17:05 claude-code end
+2026/12/22 15:17:08 claude-code start
+2026/12/22 15:17:09 claude-code prompt
+2026/12/22 15:17:09 claude-code end
+2026/12/22 15:17:20 Agent Room closed
+2026/12/22 15:17:21 Agent Room starting
+2026/12/22 15:17:21 Listening on http://127.0.0.1:4777/
