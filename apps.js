@@ -1,4 +1,4 @@
-// Watches the Claude and ChatGPT desktop apps on macOS.
+// Watches the Claude, ChatGPT, and Codex apps on macOS and Linux.
 // These apps have no hooks, so we look at their processes:
 //   - app open / closed      -> the character walks in / leaves
 //   - CPU use jumps and stays -> the character is busy writing a reply
@@ -6,8 +6,9 @@
 const { execFile } = require('child_process');
 
 const APPS = [
-  { key: 'claude', sid: 'claude-desktop-app', source: 'claude-desktop', match: /\/Claude\.app\/Contents\// },
-  { key: 'chatgpt', sid: 'chatgpt-desktop-app', source: 'chatgpt-desktop', match: /\/ChatGPT\.app\/Contents\// }
+  { key: 'claude', sid: 'claude-desktop-app', source: 'claude-desktop', match: /\/Claude\.app\/Contents\//, linux: /^(?:claude|claude-desktop|claude-desktop-app)$/i },
+  { key: 'chatgpt', sid: 'chatgpt-desktop-app', source: 'chatgpt-desktop', match: /\/ChatGPT\.app\/Contents\//, linux: /^(?:chatgpt|chatgpt-desktop|chatgpt-desktop-app)$/i },
+  { key: 'codex', sid: 'codex-desktop-app', source: 'codex-desktop', match: /\/Codex\.app\/Contents\//, linux: /^(?:codex|codex-cli|codex-desktop|codex-desktop-app|openai-codex)$/i }
 ];
 
 const INTERVAL = Number(process.env.AGENT_ROOM_SAMPLE_MS || 1500);
@@ -28,13 +29,20 @@ function parseCpuTime(t) {
   return s + days * 86400;
 }
 
-// Parses `ps -axww -o pid=,time=,comm=` and sums CPU seconds per app.
-function parsePs(out) {
+// Parses the macOS/Linux ps output and sums CPU seconds per app.
+function parsePs(out, platform = process.platform) {
   const totals = {};
   for (const line of out.split('\n')) {
-    const m = line.match(/^\s*(\d+)\s+(\S+)\s+(.+)$/);
+    const m = platform === 'linux'
+      ? line.match(/^\s*(\d+)\s+(\S+)\s+(\S+)(?:\s+(.*))?$/)
+      : line.match(/^\s*(\d+)\s+(\S+)\s+(.+)$/);
     if (!m) continue;
-    const app = APPS.find(a => a.match.test(m[3]));
+    const app = APPS.find(a => {
+      if (platform !== 'linux') return a.match.test(m[3]);
+      const comm = m[3].trim();
+      const executable = (m[4] || '').trim().split(/\s+/, 1)[0].split('/').pop();
+      return a.linux.test(comm) || a.linux.test(executable);
+    });
     if (!app) continue;
     const secs = parseCpuTime(m[2]);
     if (Number.isNaN(secs)) continue;
@@ -46,15 +54,16 @@ function parsePs(out) {
 }
 
 function createWatcher(emit, opts = {}) {
+  const platform = opts.platform || process.platform;
   const psCmd = opts.psCmd || process.env.AGENT_ROOM_PS || '/bin/ps';
-  const psArgs = opts.psArgs || ['-axww', '-o', 'pid=,time=,comm='];
+  const psArgs = opts.psArgs || (platform === 'linux' ? ['-eo', 'pid=,time=,comm=,args='] : ['-axww', '-o', 'pid=,time=,comm=']);
   const state = {};
   for (const a of APPS) state[a.key] = { running: false, busy: false, cpu: 0, base: null, hiSince: 0, loSince: 0, prevPids: null, prevAt: 0, lastPresence: 0 };
 
   function ev(app, kind) { emit({ sid: app.sid, source: app.source, kind, ts: Date.now() }); }
 
   function sample(out, now) {
-    const totals = parsePs(out);
+    const totals = parsePs(out, platform);
     for (const app of APPS) {
       const s = state[app.key], t = totals[app.key];
       if (!t) {

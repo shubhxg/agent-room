@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Agent Room local server. Zero dependencies. Run: node server.js
 // Receives activity from Claude Code hooks (POST /hook), the browser
-// extension (POST /browser) and the desktop app watcher (macOS), and
+// extension (POST /browser) and the desktop app watcher (macOS/Linux), and
 // streams it to the room page over Server-Sent Events.
 const http = require('http');
 const fs = require('fs');
@@ -76,7 +76,7 @@ function readJson(req, cb) {
   req.on('end', () => { try { cb(JSON.parse(body || '{}')); } catch { cb(null); } });
 }
 
-const watchApps = process.platform === 'darwin' || process.env.AGENT_ROOM_FORCE_APPS === '1';
+const watchApps = ['darwin', 'linux'].includes(process.platform) || process.env.AGENT_ROOM_FORCE_APPS === '1';
 const watcher = watchApps ? createWatcher(broadcast) : null;
 
 const server = http.createServer((req, res) => {

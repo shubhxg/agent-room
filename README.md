@@ -2,7 +2,7 @@
 
 A live 3D blocky office for your AI agents. Every Claude Code session, the Claude and ChatGPT desktop apps, and ChatGPT or Claude chats in your browser show up as little blocky characters: Claude agents in orange, ChatGPT agents in green. When an agent starts working, its character walks to a desk and you can see what it's doing: thinking, reading a file, editing code, running a command, browsing the web, or waiting for your OK. When it finishes, it heads to the lounge for a coffee, a beanbag or a round at the arcade machine.
 
-Everything runs locally on your Mac. No accounts, no cloud, no dependencies beyond Node.js. Only status signals reach the room. Your prompts, code and replies never do.
+Everything runs locally on your computer. No accounts, no cloud, no dependencies beyond Node.js for the server version. Only status signals reach the room. Your prompts, code and replies never do.
 
 ![Agent Room](docs/screenshot.png)
 
@@ -46,8 +46,9 @@ Everything runs locally on your Mac. No accounts, no cloud, no dependencies beyo
 | Source | Detected through | Shows |
 | --- | --- | --- |
 | Claude Code (terminal, IDE, or the desktop app's Code tab) | Official Claude Code hooks | Exact steps: prompt received, each tool (read, edit, run, search, delegate), permission requests, finish |
-| Claude desktop app | Process watcher (macOS) | Open / closed, and writing a reply |
-| ChatGPT desktop app | Process watcher (macOS) | Open / closed, and writing a reply |
+| Claude desktop app | Process watcher (macOS and Linux) | Open / closed, and writing a reply |
+| ChatGPT desktop app | Process watcher (macOS and Linux) | Open / closed, and writing a reply |
+| Codex CLI or desktop app | Process watcher (macOS and Linux) | Open / closed, and writing a reply |
 | ChatGPT in Chrome | Browser extension | Thinking while a reply streams, done when it stops |
 | Claude in Chrome | Browser extension | Thinking while a reply streams, done when it stops |
 
@@ -64,11 +65,23 @@ Everything runs locally on your Mac. No accounts, no cloud, no dependencies beyo
 
 The app is native Swift (no Node.js, ~0.5 MB, Apple silicon and Intel, macOS 13+). It contains the same server, desktop app watcher and room as the Node version. Build it yourself with `cd mac && ./build.sh` (needs Xcode Command Line Tools); the app and `Agent Room.dmg` land in `mac/build/`. Logs: `~/Library/Logs/Agent Room.log`.
 
-### Node version (any OS, for developers)
+### Linux install
+
+Linux users can install the Node version with one command (Node.js 18+, `curl`, `tar`, and systemd user services are required):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shubhxg/agent-room/main/install-linux.sh | bash
+```
+
+The installer downloads Agent Room to `~/.local/share/agent-room`, starts it as a systemd user service at login, installs Claude Code hooks, and opens the room at **http://127.0.0.1:4777**. To inspect or stop the service, use `systemctl --user status agent-room` or `systemctl --user disable --now agent-room`.
+
+The Linux version includes Claude Code hooks, the browser extension, and process detection for Claude, ChatGPT, and Codex. The watcher checks process and executable names, including Codex CLI and desktop process variants.
+
+### Node version (manual setup)
 
 1. Install **Node.js 18 or newer** (the LTS version from [nodejs.org](https://nodejs.org)).
 2. Download or clone this repository.
-3. On macOS, double-click **`Install Agent Room.command`**; elsewhere run `node server.js` and `node install-hooks.js`.
+3. On macOS, double-click **`Install Agent Room.command`**; on Linux use the [Linux installer](#linux-install) or run `node server.js` and `node install-hooks.js` manually.
 4. The room opens at **http://127.0.0.1:4777**.
 5. For ChatGPT and Claude in the browser, load the extension (see [Browser extension setup](#3-browser-extension-chatgpt-and-claude-websites)).
 
@@ -97,7 +110,7 @@ Every source turns what it sees into a small, normalized **event** (for example 
 
 ### The server
 
-`server.js` is a zero-dependency Node.js HTTP server. It binds to `127.0.0.1` only, so nothing outside your Mac can reach it.
+`server.js` is a zero-dependency Node.js HTTP server. It binds to `127.0.0.1` only, so nothing outside your computer can reach it.
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
@@ -112,7 +125,7 @@ What it does:
 
 - **Normalizes** each input into the shared [event format](#event-format), and drops everything the room doesn't need. From a Claude Code payload it keeps the tool name, the **file name only** (not the path or contents), and the **first word** of a shell command (`npm`, `git`). Prompt text, file contents and command arguments are thrown away immediately.
 - **Remembers** the latest event per session, so reloading the page restores the scene. Sessions idle for more than 2 hours are dropped from that memory.
-- **Runs the desktop app watcher** on macOS (see below).
+- **Runs the desktop app watcher** on macOS and Linux (see below).
 - **Refuses non-JSON posts.** POSTs must have `Content-Type: application/json`. A random web page can't send that to localhost without a CORS preflight, which the server never approves, so websites can't inject fake agents.
 - **Survives a busy port.** If port 4777 is taken (for example by a copy you started by hand), it retries every 10 seconds instead of crashing, so the login item never gets stuck in a restart loop.
 - **Logs** every event with a timestamp to stdout (`~/AgentRoom/server.log` when installed).
@@ -198,7 +211,7 @@ All sources are normalized into this shape before reaching the page:
 ```jsonc
 {
   "sid": "cc-6f1c…",            // session id, prefixed by source
-  "source": "claude-code",      // claude-code | claude-web | chatgpt | claude-desktop | chatgpt-desktop
+  "source": "claude-code",      // claude-code | claude-web | chatgpt | claude-desktop | chatgpt-desktop | codex-desktop
   "kind": "tool",               // start | prompt | tool | toolDone | notify | subStop | compact | busy | stop | presence | end
   "project": "agent-room",      // Claude Code only: the folder name
   "tool": "Edit",               // Claude Code only
@@ -263,7 +276,7 @@ node server.js          # or: npm start
 node install-hooks.js   # or: npm run hooks
 ```
 
-Then open http://127.0.0.1:4777. The desktop app watcher only runs on macOS. Everything else works on Linux and Windows too (Windows needs `curl`, which ships with Windows 10 and later).
+Then open http://127.0.0.1:4777. Desktop app detection runs on macOS and Linux. On Linux, the watcher recognizes Claude, ChatGPT, and Codex processes by process or executable name. Everything else works on Windows too (Windows needs `curl`, which ships with Windows 10 and later).
 
 ---
 
@@ -279,7 +292,7 @@ Set these as environment variables. For the login item, add them under an `Envir
 | `AGENT_ROOM_BUSY_MIN` | `8` | Minimum total CPU % to count as busy |
 | `AGENT_ROOM_ENTER_MS` | `2000` | How long CPU must stay high before "writing" |
 | `AGENT_ROOM_EXIT_MS` | `5000` | How long CPU must stay calm before "done" |
-| `AGENT_ROOM_FORCE_APPS` | unset | Set to `1` to run the app watcher on non-macOS systems (for testing) |
+| `AGENT_ROOM_FORCE_APPS` | unset | Set to `1` to run the app watcher on unsupported operating systems (for testing) |
 | `AGENT_ROOM_PS` | `/bin/ps` | Alternative `ps` command (for testing) |
 
 Too sensitive (characters type when you're just scrolling)? Raise `AGENT_ROOM_BUSY_CPU` or `AGENT_ROOM_ENTER_MS`. Missing short replies? Lower them.
@@ -343,7 +356,7 @@ rm -rf ~/AgentRoom
 ```
 agent-room/
 ├── server.js                      # Local HTTP + SSE server, event normalization
-├── apps.js                        # macOS desktop app watcher (process + CPU sampling)
+├── apps.js                        # macOS/Linux desktop app watcher (process + CPU sampling)
 ├── install-hooks.js               # Adds/removes Claude Code hooks in ~/.claude/settings.json
 ├── public/
 │   └── index.html                 # The room: canvas renderer, characters, pathfinding, UI, demo
@@ -358,6 +371,7 @@ agent-room/
 │   └── Sources/Hooks.swift        # Claude Code hook installer
 ├── Install Agent Room.command     # macOS one-click installer for the Node version
 ├── Uninstall Agent Room.command   # macOS uninstaller
+├── install-linux.sh               # Linux curl installer for the Node version
 └── package.json                   # npm start / npm run hooks / npm run unhooks
 ```
 
