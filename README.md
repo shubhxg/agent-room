@@ -73,7 +73,15 @@ Linux users can install the Node version with one command (Node.js 18+, `curl`, 
 curl -fsSL https://raw.githubusercontent.com/shubhxg/agent-room/main/install-linux.sh | bash
 ```
 
-The installer downloads Agent Room to `~/.local/share/agent-room`, starts it as a systemd user service at login, installs Claude Code hooks, and opens the room at **http://127.0.0.1:4777**. To inspect or stop the service, use `systemctl --user status agent-room` or `systemctl --user disable --now agent-room`.
+The installer downloads Agent Room to `~/.local/share/agent-room`, starts it as a systemd user service at login, installs Claude Code hooks, and opens the room at **http://127.0.0.1:4777**.
+
+Manage the Linux service with:
+
+```bash
+systemctl --user status agent-room.service
+systemctl --user restart agent-room.service
+systemctl --user disable --now agent-room.service
+```
 
 The Linux version includes Claude Code hooks, the browser extension, and process detection for Claude, ChatGPT, and Codex. The watcher checks process and executable names, including Codex CLI and desktop process variants.
 
