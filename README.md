@@ -85,6 +85,15 @@ systemctl --user disable --now agent-room.service
 
 The Linux version includes Claude Code hooks, the browser extension, and process detection for Claude, ChatGPT, and Codex. The watcher checks process and executable names, including Codex CLI and desktop process variants.
 
+### Windows app
+
+1. Download **[Agent-Room-Setup.exe](https://agentroom.pro/assets/Agent-Room-Setup.exe)** and open it. It installs for your user only and needs no administrator password.
+2. Windows may say it protected your PC, because the app isn't signed yet. Click **More info**, then **Run anyway**.
+3. That's it. The room opens in its own window, a taskbar icon shows how many agents are working when you point at it, Claude Code tracking is set up automatically, and the app starts when you sign in.
+4. Optional: for ChatGPT and Claude in the browser, right-click the taskbar icon and choose **Set up browser extension…**.
+
+Closing the window keeps the app running; right-click its taskbar icon to quit. It needs Windows 10 or 11 (64-bit), no Node.js. The room window uses Microsoft WebView2, which comes with Windows 11 and up-to-date Windows 10; without it the room opens in your browser. Build it yourself with `cd windows && ./build.sh` on Linux or macOS (needs Go, NSIS and ImageMagick). Logs: `%LOCALAPPDATA%\Agent Room\Agent Room.log`. To remove it, uninstall **Agent Room** in Windows Settings; your other Claude Code hooks are kept.
+
 ### Node version (manual setup)
 
 1. Install **Node.js 18 or newer** (the LTS version from [nodejs.org](https://nodejs.org)).
@@ -377,6 +386,12 @@ agent-room/
 │   ├── Sources/Server.swift       # HTTP + SSE server (Network.framework), event normalization
 │   ├── Sources/AppWatcher.swift   # Desktop app watcher
 │   └── Sources/Hooks.swift        # Claude Code hook installer
+├── windows/                       # Native Windows app (Go): build.sh → Agent-Room-Setup.exe
+│   ├── main_windows.go            # Window (WebView2), taskbar icon, first-run setup
+│   ├── server.go, events.go       # HTTP + SSE server, event normalization
+│   ├── watcher.go                 # Desktop app watcher
+│   ├── hooks.go                   # Claude Code hook installer
+│   └── installer.nsi              # Installer and uninstaller
 ├── Install Agent Room.command     # macOS one-click installer for the Node version
 ├── Uninstall Agent Room.command   # macOS uninstaller
 ├── install-linux.sh               # Linux curl installer for the Node version
