@@ -9,7 +9,7 @@ Add-Type @"
 using System;using System.Runtime.InteropServices;
 public class W{[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindow(string c,string t);[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}
 "@
-function Win { [W]::FindWindow('AgentRoomWindow',$null) }
+function Win { [W]::FindWindow('AgentRoomWindow',[NullString]::Value) }
 "OS: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version)" | Tee-Object "$out\summary.txt"
 mkdir "$env:USERPROFILE\.claude" -Force | Out-Null
 $orig='{"model":"x","hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]}}'; [IO.File]::WriteAllText($set,$orig)
@@ -32,8 +32,10 @@ function Hook($sh,$sid,$ev,$file){ $j='{"hook_event_name":"'+$ev+'","session_id"
  $i.UseShellExecute=$false;$i.RedirectStandardInput=$true;$i.RedirectStandardOutput=$true;$i.RedirectStandardError=$true
  $w=[Diagnostics.Stopwatch]::StartNew(); $q=[Diagnostics.Process]::Start($i); $b=[Text.Encoding]::UTF8.GetBytes($j); $q.StandardInput.BaseStream.Write($b,0,$b.Length); $q.StandardInput.Close(); $o=$q.StandardOutput.ReadToEnd()+$q.StandardError.ReadToEnd(); $q.WaitForExit(); [pscustomobject]@{code=$q.ExitCode;out=$o;ms=$w.ElapsedMilliseconds} }
 $uni=[string][char]0x00e9+[char]0x65e5+'.txt'
-foreach($sh in 'bash','powershell'){ $r=Hook $sh "ci-$sh" 'PreToolUse' $uni; sleep -m 500; $tx=[IO.File]::ReadAllText($log); Check "hook via $sh" ($r.code -eq 0 -and $r.out -eq '' -and $tx -match "claude-code tool Edit $uni") "exit=$($r.code) out='$($r.out)' $($r.ms)ms" ; $r=Hook $sh "ci-$sh" 'PreToolUse' $uni; "   second run $($r.ms)ms" | Tee-Object -Append "$out\summary.txt" }
-sleep 2; Shot '1-room-working'
+foreach($sh in 'bash','powershell'){ $r=Hook $sh "ci-$sh" 'PreToolUse' $uni; sleep -m 500; $tx=[IO.File]::ReadAllText($log); Check "hook via $sh" ($r.code -eq 0 -and $r.out -eq '' -and $tx.Contains("claude-code tool Edit $uni")) "exit=$($r.code) out='$($r.out)' $($r.ms)ms" ; $r=Hook $sh "ci-$sh" 'PreToolUse' $uni; "   second run $($r.ms)ms" | Tee-Object -Append "$out\summary.txt" }
+sleep 6; Shot '1-room-working'
+[W]::PostMessage((Win),0x8001,[IntPtr]0,[IntPtr]0x205)|Out-Null; sleep 2; Shot '1b-menu'; [W]::PostMessage((Win),0x1F,0,0)|Out-Null; sleep 1; [Windows.Forms.SendKeys]::SendWait('{ESC}'); sleep 1; Check 'still answering after the menu' ($null -ne (St))
+Invoke-RestMethod http://127.0.0.1:4777/browser -Method Post -ContentType application/json -Body '{"source":"chatgpt","kind":"prompt","sid":"t1"}'|Out-Null; sleep 1; Check 'browser extension signal' ((gc $log -Raw) -match 'chatgpt prompt')
 # single instance, close to tray, reopen
 Start-Process $exe; sleep 3; Check 'second start keeps one copy' ((Get-Process AgentRoom).Count -eq 1)
 [W]::PostMessage((Win),0x10,0,0)|Out-Null; sleep 2; Check 'close hides to tray' (-not [W]::IsWindowVisible((Win)) -and (St)); Shot '2-closed-to-tray'
@@ -50,6 +52,8 @@ sleep 16; $s=(St).apps; Check 'apps leave' (-not $s.claude.running -and -not $s.
 npm i -g @anthropic-ai/claude-code 2>&1 | Out-Null; "claude: $(claude --version)" | Tee-Object -Append "$out\summary.txt"
 $before=(gc $log).Count; $j=Start-Job { cd $env:TEMP; $env:ANTHROPIC_API_KEY='invalid'; 'hi' | claude -p 2>&1 }; $seen=$false; for($i=0;$i -lt 25;$i++){ sleep 1; if((St).apps.claude.running){$seen=$true}; if($j.State -ne 'Running'){break} }; Receive-Job $j | Out-File "$out\claude.txt"; Stop-Job $j
 $new=(gc $log | select -Skip $before) -join ' | '; Check 'real Claude Code reaches the room' ($new -match 'claude-code start' ) $new; Check 'real Claude Code is not counted as the app' (-not $seen)
+$keep=[IO.File]::ReadAllText($set); $ps=$keep|ConvertFrom-Json; foreach($e in $ps.hooks.PSObject.Properties){foreach($g in $e.Value){foreach($h in $g.hooks){$h|Add-Member shell powershell -Force}}}; [IO.File]::WriteAllText($set,($ps|ConvertTo-Json -Depth 9))
+$before=(gc $log).Count; $j=Start-Job { cd $env:TEMP; $env:ANTHROPIC_API_KEY='invalid'; 'hi' | claude -p 2>&1 }; Wait-Job $j -Timeout 25|Out-Null; Stop-Job $j; $new=(gc $log | select -Skip $before) -join ' | '; Check 'real Claude Code through PowerShell' ($new -match 'claude-code start') $new; [IO.File]::WriteAllText($set,$keep)
 # Cost at rest, window open then hidden
 function Cost($n){ $q=Get-Process AgentRoom; $a=$q.TotalProcessorTime.TotalSeconds; sleep 10; $q.Refresh(); "INFO $n`: cpu $([math]::Round(($q.TotalProcessorTime.TotalSeconds-$a)*10,2))% of one core, memory $([math]::Round($q.WorkingSet64/1MB)) MB" | Tee-Object -Append "$out\summary.txt" }
 Cost 'app process, window open'; 
@@ -62,7 +66,8 @@ cp $log "$out\app.log.txt"
 # uninstall
 $un="$env:LOCALAPPDATA\Programs\Agent Room\Uninstall.exe"; Start-Process $un '/S' -Wait; sleep 8
 Check 'uninstall stops the app' (-not (Get-Process AgentRoom -EA 0)); Check 'uninstall removes files' (-not (Test-Path "$env:LOCALAPPDATA\Programs\Agent Room") -and -not (Test-Path "$env:LOCALAPPDATA\Agent Room") -and -not (Test-Path "$env:USERPROFILE\AgentRoom"))
-Check 'uninstall removes hooks, keeps yours' (((gc $set -Raw|ConvertFrom-Json)|ConvertTo-Json -Depth 9 -Compress) -eq (($orig|ConvertFrom-Json)|select hooks,model|ConvertTo-Json -Depth 9 -Compress)) (gc $set -Raw)
+Check 'uninstall removes hooks, keeps yours' (((gc $set -Raw|ConvertFrom-Json)|ConvertTo-Json -Depth 9 -Compress) -eq '{"hooks":{"Stop":[{"hooks":[{"command":"echo mine","type":"command"}]}]},"model":"x"}') (gc $set -Raw)
 Check 'uninstall removes login entry' (-not (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).'Agent Room')
 # normal, clicked install
-Start-Process .\Agent-Room-Setup.exe; sleep 6; Shot '4-installer'
+Start-Process .\Agent-Room-Setup.exe; sleep 6; Shot '4-installer'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); sleep 12; Check 'Finish opens the app' ((St) -and [W]::IsWindowVisible((Win))); Shot '5-after-finish'
+Start-Process $exe '--quit' -Wait; Start-Process $exe '--browser'; sleep 8; Shot '6-browser-fallback'; Check 'browser fallback serves the room' ($null -ne (St))
